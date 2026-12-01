@@ -322,6 +322,14 @@ const TREE = { title:"RECIPES", sections:[sec(null,
       { title:"Jul", icon:"🎄", sections:[sec(null,["Lussebullar","2bbe56f597228082ae4df751df460344","link"],["Julköttbullar","412e56f5972281888dd0dc1f6cf32d95","link"],["Smörkola","425e56f5972281a883dad866b13cd456","link"])]})
   ]}
 )]};
+// "Alla" at the top of COOK and BAKE: every recipe in that part, A to Ö, each row showing where it lives.
+// Its rows are [title, id, "all"]: like links they open the recipe in its own place and are not counted twice.
+for (const part of TREE.sections[0].rows.filter(n => n.title !== "FEAST")) {
+  const rows = [];
+  (function collect(node){ for (const sc of node.sections) for (const row of sc.rows) Array.isArray(row) ? (!row[2] && rows.push([row[0], row[1], "all"])) : collect(row); })(part);
+  rows.sort((a, b) => a[0].localeCompare(b[0], "sv"));
+  part.sections.unshift(sec(null, { title:"Alla", icon:"📖", all:true, sections:[sec(null, ...rows)] }));
+}
 
 const app = document.getElementById("app");
 const sheet = document.getElementById("sheet");
@@ -458,6 +466,11 @@ const rowHtml = (row,s,i,sectionName) => {
   if (!Array.isArray(row)) return `<li><button class="node-row" data-node="${s}.${i}"><span class="row-name">${emoji(row.icon)}<span>${row.title}</span></span><span class="mark"><span class="row-count">${countRecipes(row)}</span>›</span></button></li>`;
   const r = recipeFor(row[1]);
   if (r && row[2]==="link") return `<li><button class="link-row" data-open="${r.id}"><span class="row-name">${emoji(r.icon)}<span class="link-text"><span>${row[0]}</span><span class="link-where">Länk till ${placeOf(r.id)}</span></span></span><span class="mark">→</span></button></li>`;
+  if (row[2]==="all") {
+    if (!r) return "";
+    const where = placeOf(r.id).split(" › ").slice(1).join(" › "), t = metaFor(r);
+    return `<li><button class="recipe-row" data-open="${r.id}"><span class="row-name">${emoji(r.icon)}<span class="link-text"><span>${row[0]}</span><span class="row-meta">${[where, t].filter(Boolean).join(" · ")}</span></span></span><span class="mark">›</span></button></li>`;
+  }
   const meta = r && metaFor(r);
   if (r) return `<li><button class="recipe-row" data-open="${r.id}"><span class="row-name">${emoji(r.icon)}<span class="link-text"><span>${row[0]}</span>${meta?`<span class="row-meta">${meta}</span>`:""}</span></span><span class="mark">›</span></button></li>`;
   return `<li><a href="https://app.notion.com/p/${row[1]}" target="_blank" rel="noopener"><span>${row[0]}</span><span class="mark">↗</span></a></li>`;
@@ -565,7 +578,7 @@ const INDEX = [];
 (function walk(node,path){
   for (const s of node.sections) for (const row of s.rows){
     if (!Array.isArray(row)){ walk(row,[...path,row.title]); continue; }
-    if (row[2]==="link") continue;
+    if (row[2]) continue; // links and the "Alla" list are copies
     const r = recipeFor(row[1]);
     const place = [...path, s.name||""].join(" ");
     const body = r ? [...r.groups.flatMap(g=>g.items.map(i=>i[1])), ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)].join(" ").replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g,"$1") : "";
@@ -648,7 +661,7 @@ function transition(dir, render){
   app.classList.add("enter-$dir".replace("$dir",dir));
   settleApp();
 }
-const countRecipes = node => node.sections.reduce((n,s)=>n+s.rows.reduce((m,row)=>m+(Array.isArray(row)?(recipeFor(row[1])?1:0):countRecipes(row)),0),0);
+const countRecipes = (node,inner) => inner && node.all ? 0 : node.sections.reduce((n,s)=>n+s.rows.reduce((m,row)=>m+(Array.isArray(row)?(recipeFor(row[1])?1:0):countRecipes(row,true)),0),0);
 // The kitchen tile: a row of drawers and a door, in BAKE brown on yellow. It links to the 3D kitchen planner in kok/.
 const KITCHEN_ART = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><g transform="translate(-540 -420) scale(1.55)"><g fill="#4A2212"><rect x="560" y="720" width="920" height="40" rx="20"/><rect x="600" y="800" width="400" height="300" rx="40"/><rect x="600" y="1140" width="400" height="300" rx="40"/><rect x="1040" y="800" width="400" height="640" rx="40"/></g><g fill="#F9E27D"><rect x="740" y="860" width="120" height="28" rx="14"/><rect x="740" y="1200" width="120" height="28" rx="14"/><rect x="1360" y="1060" width="28" height="120" rx="14"/></g></g></svg>`;
 const ILLUSTRATIONS = [
@@ -673,7 +686,7 @@ function showStart(){
 }
 function findTrail(node,id,path=[node]){
   for (const s of node.sections) for (const row of s.rows){
-    if (Array.isArray(row)){ if (row[1]===id && row[2]!=="link") return path; }
+    if (Array.isArray(row)){ if (row[1]===id && !row[2]) return path; }
     else { const hit = findTrail(row,id,[...path,row]); if (hit) return hit; }
   }
   return null;
@@ -683,7 +696,7 @@ function findTrail(node,id,path=[node]){
 function placeOf(id){
   const path = findTrail(TREE,id);
   if (!path) return "";
-  const s = path[path.length-1].sections.find(s=>s.rows.some(row=>Array.isArray(row) && row[1]===id && row[2]!=="link"));
+  const s = path[path.length-1].sections.find(s=>s.rows.some(row=>Array.isArray(row) && row[1]===id && !row[2]));
   return [...path.slice(1).map(n=>n.title), s && s.name].filter(Boolean).join(" › ");
 }
 // The pages that link to each recipe, shown on the recipe as "Ingår i".
