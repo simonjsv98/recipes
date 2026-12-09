@@ -28,7 +28,7 @@ Keep this file current. When the workflow, the structure or a standing preferenc
 
 ## Notion
 
-The recipes come from the Notion pages COOK (`251e56f59722801b91d3f2726f9e4031`) and BAKE (`256e56f59722808b972bd9310334a824`). Each recipe's `id` in `recipes-data.js` is its Notion page id. Only COOK, BAKE and FEAST (`40be56f5972281afb7a3fec5e581c09f`) are synced; the PLANNING page under COOK (Recipe Bank, Inköpslista and so on) stays in Notion and is not part of the app.
+The recipes come from the Notion pages COOK (`251e56f59722801b91d3f2726f9e4031`) and BAKE (`256e56f59722808b972bd9310334a824`). Each recipe's `id` in `recipes-data.js` is its Notion page id. Only COOK, BAKE and FEAST (`40be56f5972281afb7a3fec5e581c09f`) are synced; the PLANNING page under COOK (Recipe Bank, Inköpslista and so on) stays in Notion and is not part of the app. The Diary page under PLANNING is off limits: never read, search, edit or sync it, unless Simon asks for it in that moment.
 
 FEAST holds one page per holiday meal (for example Allahelgonamiddag) with links to recipes that live under COOK or BAKE. A recipe is never moved there. In the app tree such a link is `[title, id, "link"]`: it shows as "Länk till COOK › USA › Proteins", opening it keeps the recipe in its own place, and the recipe shows "Ingår i Allahelgonamiddag".
 
