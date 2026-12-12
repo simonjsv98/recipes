@@ -141,6 +141,7 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 /* Recipe scrubber: a slim track in the right gutter with one mark per part of the recipe. Dragging it moves
    through the content mark by mark, not by distance. */
 .scrub[hidden] { display: none; }
+.variant { display: flex; gap: 8px; margin-top: 14px; }
 .scrub { position: absolute; right: 0; width: max(20px, env(safe-area-inset-right, 0px)); z-index: 5; cursor: grab; }
 #app .scrub, #app .scrub * { touch-action: none; }
 .scrub-track { position: absolute; top: 0; bottom: 0; right: 9px; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--accent) 14%, transparent); transition: opacity .3s; }
@@ -582,7 +583,7 @@ const INDEX = [];
     if (row[2]) continue; // links and the "Alla" list are copies
     const r = recipeFor(row[1]);
     const place = [...path, s.name||""].join(" ");
-    const body = r ? [...r.groups.flatMap(g=>g.items.map(i=>i[1])), ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)].join(" ").replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g,"$1") : "";
+    const body = r ? [...r.groups.flatMap(g=>g.items.map(i=>i[1])), ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)].join(" ").replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g,"$1").replace(/\[(Base|Expand)\]\s*/gi,"") : "";
     const hay = norm(`${row[0]} ${place} ${body}`);
     const hayWords = hay.split(" ");
     const tags = NORM_CONCEPTS.filter(([,t]) => t.some(x => x.length<=2 ? hayWords.includes(x) : hay.includes(x))).flatMap(([a])=>a);
@@ -709,7 +710,28 @@ const LINKED_IN = {};
   }
 })(TREE,[TREE]);
 
+/* ---------- Base / Expand ----------
+   A recipe can come in two variants. A line that starts with [Expand] (an ingredient, a step or a note line)
+   belongs only to Expand, one that starts with [Base] only to Base. Recipes with such lines get a switch under
+   the title; the choice is remembered per recipe, and Expand is the default. */
+const VARIANT_TAG = /^\s*\[(Base|Expand)\]\s*/i;
+const variantLines = r => [...r.groups.flatMap(g=>g.items.flat()), ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)];
+const hasVariants = r => variantLines(r).some(t => VARIANT_TAG.test(String(t)));
+const variantOf = id => { try { return localStorage.getItem("variant:"+id) || "expand"; } catch(e){ return "expand"; } };
+const setVariant = (id,v) => { try { localStorage.setItem("variant:"+id, v); } catch(e){} };
+function applyVariant(r, mode){
+  const keep = t => { const m = String(t).match(VARIANT_TAG); return !m || m[1].toLowerCase() === mode; };
+  const strip = t => String(t).replace(VARIANT_TAG, "");
+  return { ...r,
+    groups: r.groups.map(g => ({ ...g, items: g.items.filter(i => keep(i[0]) && keep(i[1])).map(i => [strip(i[0]), strip(i[1])]) })),
+    method: r.method.map(m => ({ ...m, steps: m.steps.filter(keep).map(strip) })),
+    notes: r.notes.map(n => ({ ...n, lines: n.lines.filter(keep).map(strip) })).filter((n,k) => n.lines.length || !r.notes[k].lines.length) };
+}
+
 function showRecipe(r){
+  if (r.base) r = r.base; // always start from the stored recipe
+  const variants = hasVariants(r), variant = variants ? variantOf(r.id) : null;
+  if (variants) r = { ...applyVariant(r, variant), base: r };
   recipe = r;
   setSection(findTrail(TREE,r.id));
   requestWake();
@@ -720,6 +742,7 @@ function showRecipe(r){
   app.innerHTML = `${navBar(backLabel,"data-up")}
     <div class="scroll gutter" id="page"><div class="wrap">
       <h1 class="title">${r.title}</h1>
+      ${variants?`<div class="variant" role="group" aria-label="Variant">${["base","expand"].map(v=>`<button class="chip${variant===v?" on":""}" data-variant="${v}" aria-pressed="${variant===v}">${v==="base"?"Base":"Expand"}</button>`).join("")}</div>`:""}
       ${(LINKED_IN[r.id]||[]).map((p,k)=>`<p class="linked-in">Ingår i <button class="recipe-link" data-linked-in="${k}">${p[p.length-1].title}</button></p>`).join("")}
       ${r.intro?`<p class="intro">${linkify(r.intro)}</p>`:""}
       ${r.plan?planHtml(r.plan):""}
@@ -884,6 +907,12 @@ document.addEventListener("click", e => {
   const d = t.dataset;
   if ("appUpdate" in d) return updateApp(t);
   if ("searchClose" in d) closeSearch(true);
+  else if (d.variant){
+    const y = (app.querySelector("#page")||{}).scrollTop || 0;
+    setVariant(recipe.id, d.variant);
+    showRecipe(recipe);
+    const page = app.querySelector("#page"); if (page) page.scrollTop = y;
+  }
   else if (d.open){
     saveScroll();
     if (!panel.hidden){
