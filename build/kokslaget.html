@@ -639,7 +639,7 @@ const INDEX = [];
     if (row[2]) continue; // links and the "Alla" list are copies
     const r = recipeFor(row[1]);
     const place = [...path, s.name||""].join(" ");
-    const body = r ? [...r.groups.flatMap(g=>g.items.map(i=>i[1])), ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)].join(" ").replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g,"$1").replace(/\[(Base|Expand)\]\s*/gi,"") : "";
+    const body = r ? [...r.groups.flatMap(g=>g.items.map(i=>i[1])), ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)].join(" ").replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g,"$1").replace(/\[(?!\[)[^\[\]\n]{1,24}\]\s*/g,"") : "";
     const hay = norm(`${row[0]} ${place} ${body}`);
     const hayWords = hay.split(" ");
     const tags = NORM_CONCEPTS.filter(([,t]) => t.some(x => x.length<=2 ? hayWords.includes(x) : hay.includes(x))).flatMap(([a])=>a);
@@ -766,17 +766,29 @@ const LINKED_IN = {};
   }
 })(TREE,[TREE]);
 
-/* ---------- Base / Expand ----------
-   A recipe can come in two variants. A line that starts with [Expand] (an ingredient, a step or a note line)
-   belongs only to Expand, one that starts with [Base] only to Base. Recipes with such lines get a switch under
-   the title; the choice is remembered per recipe, and Expand is the default. */
-const VARIANT_TAG = /^\s*\[(Base|Expand)\]\s*/i;
+/* ---------- Variants ----------
+   A recipe can come in variants. A line (an ingredient, a step or a note line) that starts with a tag in square
+   brackets, such as [Färsk jäst], belongs only to that variant; untagged lines belong to all. The switch under the
+   title shows the tags in the order they first appear, and the first is the default. [Base] and [Expand] are a
+   special pair: a recipe that only uses them gets "Base | Expand" with Expand as the default, even when only
+   [Expand] lines exist. The choice is remembered per recipe. */
+const VARIANT_TAG = /^\s*\[(?!\[)([^\[\]\n]{1,24})\]\s*/;
 const variantLines = r => [...r.groups.flatMap(g=>g.items.flat()), ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)];
-const hasVariants = r => variantLines(r).some(t => VARIANT_TAG.test(String(t)));
-const variantOf = id => { try { return localStorage.getItem("variant:"+id) || "expand"; } catch(e){ return "expand"; } };
+function variantNames(r){
+  const seen = [];
+  for (const t of variantLines(r)) { const m = String(t).match(VARIANT_TAG); if (m && !seen.some(n => n.toLowerCase() === m[1].toLowerCase())) seen.push(m[1]); }
+  if (seen.length && seen.every(n => /^(base|expand)$/i.test(n))) return ["Base", "Expand"];
+  return seen;
+}
+const hasVariants = r => variantNames(r).length > 0;
+function variantOf(id, names){
+  const fallback = names.includes("Expand") && names.includes("Base") ? "Expand" : names[0];
+  let v = null; try { v = localStorage.getItem("variant:"+id); } catch(e){}
+  return names.find(n => v && n.toLowerCase() === v.toLowerCase()) || fallback;
+}
 const setVariant = (id,v) => { try { localStorage.setItem("variant:"+id, v); } catch(e){} };
 function applyVariant(r, mode){
-  const keep = t => { const m = String(t).match(VARIANT_TAG); return !m || m[1].toLowerCase() === mode; };
+  const keep = t => { const m = String(t).match(VARIANT_TAG); return !m || m[1].toLowerCase() === mode.toLowerCase(); };
   const strip = t => String(t).replace(VARIANT_TAG, "");
   return { ...r,
     groups: r.groups.map(g => ({ ...g, items: g.items.filter(i => keep(i[0]) && keep(i[1])).map(i => [strip(i[0]), strip(i[1])]) })),
@@ -786,7 +798,7 @@ function applyVariant(r, mode){
 
 function showRecipe(r){
   if (r.base) r = r.base; // always start from the stored recipe
-  const variants = hasVariants(r), variant = variants ? variantOf(r.id) : null;
+  const names = variantNames(r), variants = names.length > 0, variant = variants ? variantOf(r.id, names) : null;
   if (variants) r = { ...applyVariant(r, variant), base: r };
   recipe = r;
   setSection(findTrail(TREE,r.id));
@@ -798,7 +810,7 @@ function showRecipe(r){
   app.innerHTML = `${navBar(backLabel,"data-up")}
     <div class="scroll gutter" id="page"><div class="wrap">
       <h1 class="title">${r.title}</h1>
-      ${variants?`<div class="variant" role="group" aria-label="Variant">${["base","expand"].map(v=>`<button class="chip${variant===v?" on":""}" data-variant="${v}" aria-pressed="${variant===v}">${v==="base"?"Base":"Expand"}</button>`).join("")}</div>`:""}
+      ${variants?`<div class="variant" role="group" aria-label="Variant">${names.map(v=>`<button class="chip${variant===v?" on":""}" data-variant="${v}" aria-pressed="${variant===v}">${v}</button>`).join("")}</div>`:""}
       ${(LINKED_IN[r.id]||[]).map((p,k)=>`<p class="linked-in">Ingår i <button class="recipe-link" data-linked-in="${k}">${p[p.length-1].title}</button></p>`).join("")}
       ${r.intro?`<p class="intro">${linkify(r.intro)}</p>`:""}
       ${r.plan?planHtml(r.plan):""}
