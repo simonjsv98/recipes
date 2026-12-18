@@ -44,6 +44,7 @@ Notion is the source of truth for how the text is written. Formatting fixes are 
 - Fractions become decimals there too: `0,25 cup`, `0,67 cup`.
 - Temperatures in °C and sizes in cm.
 - New recipes go into Notion first (under COOK or BAKE, usually in WIP), then into the batch data and the app.
+- When writing a recipe of my own (not converting one source), read a few good recipes for the dish first for inspiration. Keep it simple: leave out ingredients and steps that are not critical, but keep everything that matters to the result.
 
 ## Core temperatures in `units.js`
 
