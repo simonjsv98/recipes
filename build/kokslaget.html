@@ -163,6 +163,13 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .dish figcaption { margin-top: 6px; font-size: .85rem; color: var(--muted); }
 .dish figcaption a { color: inherit; }
 .sheet.tall { height: 92%; max-height: 92%; }
+/* PDF viewer: a file link such as files/croissant.pdf opens here, inside the app, with a close button. */
+.pdfview { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+.pdfview-head { display: flex; align-items: center; gap: 6px; padding-block: 6px; border-bottom: 1px solid var(--line); }
+.pdfview-title { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pdfview-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.pdfview-body canvas { display: block; width: 100%; max-width: 800px; height: auto; margin: 0 auto 12px; background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.pdfview-msg { margin-top: 40px; text-align: center; color: var(--muted); }
 .sched-label { margin-top: 16px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .sched-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .cut-plan { display: block; width: 100%; height: auto; margin: 4px 0 12px; border-radius: 12px; }
@@ -249,6 +256,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 <script src="extras.js" defer></script>
 <div id="app" class="view"></div>
 <div id="sheet" class="sheet-wrap" hidden></div>
+<div id="pdfview" class="pdfview" hidden role="dialog" aria-modal="true"></div>
 <div id="search-panel" class="search-panel" hidden>
   <div class="gutter"><div class="wrap search-panel-head">
     <input id="panel-search" class="search" type="search" placeholder="Sök recept, ingrediens eller typ av mat" aria-label="Sök recept" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
@@ -948,6 +956,37 @@ function closeSheet(){
   sheetTimer = setTimeout(() => { sheet.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("closing"); }, reducedMotion() ? 0 : 200);
 }
 
+// Shows a PDF from files/ inside the app with pdf.js, so there is always a way back (a home-screen app has no back button).
+const pdfview = document.getElementById("pdfview");
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+let pdfjs = null, pdfToken = 0;
+async function openPdf(href, title){
+  const token = ++pdfToken;
+  pdfview.innerHTML = `<div class="pdfview-head gutter"><button class="icon-btn" data-pdf-close aria-label="Stäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="pdfview-title">${esc(title)}</div></div><div class="pdfview-body"><p class="pdfview-msg">Laddar …</p></div>`;
+  pdfview.hidden = false;
+  pdfview.querySelector("[data-pdf-close]").focus();
+  const body = pdfview.querySelector(".pdfview-body");
+  try {
+    if (!pdfjs){ pdfjs = await import(PDFJS + "pdf.min.mjs"); pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs"; }
+    const doc = await pdfjs.getDocument(href).promise;
+    if (token !== pdfToken) return;
+    body.innerHTML = "";
+    const cssWidth = Math.min(body.clientWidth - 24, 800), dpr = Math.min(devicePixelRatio || 1, 3);
+    for (let n = 1; n <= doc.numPages; n++){
+      const page = await doc.getPage(n);
+      if (token !== pdfToken) return;
+      const vp = page.getViewport({ scale: cssWidth / page.getViewport({ scale: 1 }).width * dpr });
+      const c = document.createElement("canvas");
+      c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      body.appendChild(c);
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    }
+  } catch(err){
+    if (token === pdfToken) body.innerHTML = `<p class="pdfview-msg">Kunde inte visa PDF:en.<br><a href="${esc(href)}" target="_blank" rel="noopener">Öppna den i webbläsaren ↗</a></p>`;
+  }
+}
+function closePdf(){ pdfToken++; pdfview.hidden = true; pdfview.innerHTML = ""; }
+
 // Keeps the screen on while a recipe is open, where the browser allows it. Fails silently otherwise.
 async function requestWake(){
   if (wakeLock || !("wakeLock" in navigator)) return;
@@ -963,6 +1002,9 @@ document.addEventListener("visibilitychange", () => {
 
 document.addEventListener("click", e => {
   if (e.target===sheet) return closeSheet();
+  const pdf = e.target.closest('a[href^="files/"][href$=".pdf"]');
+  if (pdf){ e.preventDefault(); return openPdf(pdf.getAttribute("href"), pdf.textContent.replace(/\s*↗$/, "")); }
+  if (e.target.closest("[data-pdf-close]")) return closePdf();
   const link = e.target.closest("[data-link]");
   if (link){
     const target = RECIPES.find(r=>r.id===link.dataset.link);
@@ -1018,6 +1060,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if ((e.target.id==="search" || e.target.id==="panel-search") && e.key==="Enter") return e.target.blur();
   if (!panel.hidden && e.key==="Escape") return closeSearch(true);
+  if (!pdfview.hidden && e.key==="Escape") return closePdf();
   if (!sheet.hidden && e.key==="Escape") return closeSheet();
   const stepEl = e.target.closest && e.target.closest("[data-step]");
   if (stepEl && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); toggleStep(stepEl); }
@@ -1133,7 +1176,7 @@ function finishSwipe(commit, dx){
 let swipeBusy = false;
 document.addEventListener("touchstart", e => {
   swipe = null;
-  if (swipeBusy || e.touches.length!==1 || !sheet.hidden || !panel.hidden || !canGoBack() || e.target.closest(".scrub")) return;
+  if (swipeBusy || e.touches.length!==1 || !sheet.hidden || !panel.hidden || !pdfview.hidden || !canGoBack() || e.target.closest(".scrub")) return;
   const t = e.touches[0];
   swipe = { x:t.clientX, y:t.clientY, dx:0, active:false, lastX:t.clientX, lastTime:Date.now(), speed:0 };
 }, {passive:true});
