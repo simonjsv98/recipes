@@ -14,7 +14,8 @@
 /* Review page for Katrin's handwritten recipes. Each recipe shows the photo of the original page above
    the transcription, so the two can be compared. Simon corrects the text, writes comments and ticks
    recipes off. Everything is saved in this browser, and "Kopiera ändringar" copies it as JSON to paste
-   into the chat. The recipes are in data.js, the photos in foto/. */
+   into the chat. When the page is connected to a private GitHub repo ("Molnet"), it is saved there too.
+   The recipes are in data.js, the photos in foto/. */
 :root { --bg: #F3F2EF; --surface: #FBFAF8; --ink: #1B1A18; --muted: #6F6C64; --line: #DEDCD6; --accent: #4A2212; --hi: #E63B1F; --mark: #FBE38A; --ok: #2E6B3E; --display: "Google Sans", system-ui, -apple-system, sans-serif; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
@@ -98,6 +99,36 @@ mark { background: var(--mark); color: inherit; border-radius: 4px; padding: 1px
 .toast { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 20px; font-size: .92rem; max-width: calc(100% - 32px); text-align: center; }
 .sheet { position: fixed; z-index: 30; inset: 0; background: var(--bg); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px calc(env(safe-area-inset-bottom, 0px) + 14px); gap: 12px; }
 .sheet textarea { flex: 1; font: 13px/1.4 ui-monospace, Menlo, monospace; }
+/* The cloud */
+.sync { flex: none; position: relative; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 9px; border-radius: 15px; background: var(--surface); border: 1px solid var(--line); font-size: .8rem; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.sync::after { content: ""; position: absolute; inset: -7px -4px; }
+.sync i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #E5A800; }
+.sync.ok i { background: #2E9E5B; }
+.sync.local i { background: #D8432E; }
+.sync.off { color: var(--muted); }
+.sync.off i { background: transparent; border: 1.5px solid var(--muted); }
+.done-count { margin-top: 6px; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cloud-card { margin-block: 8px 28px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.cloud-card h2 { font-size: 1rem; font-weight: 600; }
+.cloud-card p { font-size: .9rem; color: var(--muted); margin-block: 4px 12px; }
+.cloud-banner { display: block; width: 100%; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #FDECE8; border: 1px solid #F3C2B6; color: #8A2A16; font-size: .9rem; line-height: 1.35; }
+.cloud-banner b { font-weight: 600; }
+.cloud-sheet { gap: 0; padding: 0; inset: auto 0 auto 0; top: 0; height: 100%; }
+.sheet-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); }
+.sheet-head h2 { flex: 1; font-size: 1.05rem; font-weight: 600; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px)); }
+.sheet-body > div, .sheet-body details > div { max-width: 640px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; }
+.sheet-body p { font-size: .92rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.sheet-body p b { font-weight: 500; color: var(--ink); }
+.sheet-body p.bad { color: #A3301C; }
+.sheet-body label { display: block; font-size: .85rem; font-weight: 500; color: var(--muted); }
+.sheet-body input { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 1rem; outline: none; }
+.sheet-body input:focus { border-color: var(--ink); }
+.sheet-body .btn { flex: none; }
+.sheet-body .btn:disabled { opacity: .45; }
+[data-cloud-msg] { scroll-margin-bottom: 12px; }
+.sheet-body summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: .92rem; }
+.link { align-self: flex-start; min-height: 44px; text-decoration: underline; color: var(--muted); font-size: .92rem; }
 .recipe-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 @media (min-width: 900px) and (orientation: landscape) {
   .recipe-main { flex-direction: row; }
@@ -116,11 +147,39 @@ const KEY = "katrin-granskning-v1";
 const root = document.getElementById("root");
 
 let toastTimer = null;
-// What Simon has changed: { [id]: { title?, text?, comment?, done? } } and one general comment under "_".
-let state = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Kunde inte spara i telefonen"); } };
-const entry = id => state[id] || (state[id] = {});
-const tidy = id => { const s = state[id]; if (s && !Object.keys(s).length) delete state[id]; };
+// What Simon has changed: { [id]: { title?, text?, comment?, done?, t } } and one general comment under "_".
+// t says when each of the four was last changed ({ title: ms, ... }), also when it was removed, so that
+// the same review on two devices can be merged. An entry is never removed once it has been touched.
+const FIELDS = ["title", "text", "comment", "done"];
+// Keeps what has the right shape, from the browser or from the cloud. Values from before the time stamps get 1.
+function clean(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const out = {};
+  for (const id of Object.keys(o)) {
+    const e = o[id]; if (id === "__proto__" || !e || typeof e !== "object") continue;
+    const n = {}, t = {};
+    for (const f of FIELDS) {
+      const v = e[f], raw = e.t && e.t[f], at = Number.isSafeInteger(raw) && raw > 0 && raw < 1e15 ? raw : 0;
+      if (f === "done" ? v === true : typeof v === "string" && (f === "text" || v.trim() !== "")) { n[f] = v; t[f] = at || 1; }
+      else if (at) t[f] = at;
+    }
+    if (Object.keys(t).length) { n.t = t; out[id] = n; }
+  }
+  return out;
+}
+let state = clean((() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })()) || {};
+const CLOUD_KEY = "katrin-moln-v1", CLOUD_FILE = "katrin-granskning.json", DEFAULT_REPO = "simonjsv98/weekly-data";
+let cloud = loadCloud(), syncTimer = null, syncing = false, syncAgain = false, cloudOffArmed = false, sheetEl = null;
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Kunde inte spara i telefonen"); } };
+const save = () => { saveLocal(); scheduleSync(); };
+// Every change goes through here. A value of null removes the field; the time of the change is kept either way.
+function set(id, field, value) {
+  const e = state[id] || (state[id] = {});
+  if (value == null) delete e[field]; else e[field] = value;
+  // Never older than the value it replaces, also when another device's clock was ahead.
+  const t = e.t || (e.t = {}); t[field] = Math.max(Date.now(), (t[field] || 0) + 1);
+  save();
+}
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // In the transcription {?word} marks a place where the handwriting was hard to read.
@@ -145,13 +204,16 @@ function remark(src, now) {
   }
   return out + now.slice(at);
 }
-// An edit that is now in data.js is no longer an edit.
-{ let dropped = false;
+// An edit that is now in data.js is no longer an edit. Its time stamp stays as it was, so when two devices
+// are merged the dropped edit wins over the same edit still kept on the other one.
+function strip() {
+  let n = 0;
   for (const r of RECIPES) { const s = state[r.id]; if (!s) continue;
-    if (s.title != null && plain(s.title) === plain(r.title).trim()) { delete s.title; dropped = true; }
-    if (s.text != null && plain(s.text) === plain(r.text).replace(/\s+$/, "")) { delete s.text; dropped = true; }
-    tidy(r.id); }
-  if (dropped) save(); }
+    if (s.title != null && plain(s.title) === plain(r.title).trim()) { delete s.title; n++; }
+    if (s.text != null && plain(s.text) === plain(r.text).replace(/\s+$/, "")) { delete s.text; n++; } }
+  return n;
+}
+if (strip()) saveLocal();
 const edited = r => !!state[r.id] && (state[r.id].title != null || state[r.id].text != null);
 const isDone = r => !!(state[r.id] && state[r.id].done);
 const commentOf = r => (state[r.id] && state[r.id].comment) || "";
@@ -171,7 +233,7 @@ function toast(msg) {
 }
 
 function renderList() {
-  current = null; editing = false; photoKey = "";
+  redrawDue = false; current = null; editing = false; photoKey = "";
   const done = RECIPES.filter(isDone).length, left = RECIPES.length - done;
   const osakra = RECIPES.filter(r => unsure(r) > 0 && !isDone(r)).length;
   const list = shown(), cutCount = RECIPES.filter(r => r.cut).length;
@@ -187,10 +249,12 @@ function renderList() {
     return bits.length ? `<span class="row-sub">${bits.join(" · ")}</span>` : "";
   };
   root.innerHTML = `
-    <div class="bar"><a class="back" href="../">← RECIPES</a><span class="bar-title">Katrins recept</span><span class="bar-count">${done} av ${RECIPES.length} klara</span></div>
+    <div class="bar"><a class="back" href="../">← RECIPES</a><span class="bar-title">Katrins recept</span>${syncPill()}</div>
     <div class="scroll" id="list"><div class="pad">
+      <div id="cloud-banner">${cloudBannerHtml()}</div>
       <p class="intro">Jämför avskriften med fotot av Katrins sida. Rätta texten, skriv en kommentar om något ska ändras och bocka av receptet när det stämmer.</p>
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${RECIPES.length}" aria-valuenow="${done}" aria-label="Klara recept"><i style="width:${RECIPES.length ? 100 * done / RECIPES.length : 0}%"></i></div>
+      <p class="done-count">${done} av ${RECIPES.length} klara</p>
       <div class="chips">
         <button class="chip" data-filter="alla" aria-pressed="${filter === "alla"}">Alla ${RECIPES.length}</button>
         <button class="chip" data-filter="kvar" aria-pressed="${filter === "kvar"}">Kvar ${left}</button>
@@ -200,8 +264,9 @@ function renderList() {
       ${list.length ? `<ul class="rows">${list.map(row).join("")}</ul>`
         : `<p class="empty">${filter === "kvar" ? "Alla recept är klara." : "Inga recept här."}</p>`}
       <div class="general"><label for="general">Kommentar som gäller alla recept</label><textarea id="general" rows="3" placeholder="Till exempel hur något ska skrivas genomgående">${esc((state._ && state._.comment) || "")}</textarea></div>
+      ${cloud ? "" : `<div class="cloud-card"><h2>Spara i molnet</h2><p>Koppla sidan till ditt privata GitHub-repo, som i WO. Då sparas allt du gör direkt, det finns kvar om telefonen byts, och jag kan läsa ändringarna utan att du kopierar dem.</p><button class="btn" data-cloud>Koppla till GitHub</button></div>`}
     </div></div>
-    <div class="foot"><span class="foot-note">Sparas i den här telefonen. Kopiera och klistra in i chatten när du vill att ändringarna förs in.</span><button class="btn primary" data-export style="flex:none">Kopiera ändringar</button></div>`;
+    <div class="foot"><span class="foot-note">${cloud ? "Sparas i telefonen och i molnet. Kopiera bara om du vill klistra in ändringarna i chatten." : "Sparas i den här telefonen. Kopiera och klistra in i chatten när du vill att ändringarna förs in."}</span><button class="btn primary" data-export style="flex:none">Kopiera ändringar</button></div>`;
   document.getElementById("list").scrollTop = listPos;
   keepView();
 }
@@ -209,6 +274,7 @@ function renderList() {
 const photoFile = name => `foto/${name}.jpg`;
 let photoKey = "";
 function renderRecipe() {
+  redrawDue = false;
   const r = current, list = nav, at = list.indexOf(r);
   const was = document.getElementById("pane"), key = r.id + "/" + photoAt, keep = was && key === photoKey ? [was.scrollLeft, was.scrollTop] : null;
   photoKey = key;
@@ -216,7 +282,7 @@ function renderRecipe() {
   if (photoAt >= photos.length) photoAt = 0;
   const u = unsure(r);
   root.innerHTML = `
-    <div class="bar"><button class="back" data-list>← Lista</button><span class="bar-title"></span><span class="bar-count">${at + 1} av ${list.length}</span>
+    <div class="bar"><button class="back" data-list>← Lista</button><span class="bar-title"></span>${syncPill()}<span class="bar-count">${at + 1} av ${list.length}</span>
       <button class="step" data-go="-1" aria-label="Föregående recept" ${at <= 0 ? "disabled" : ""}>‹</button><button class="step" data-go="1" aria-label="Nästa recept" ${at >= list.length - 1 ? "disabled" : ""}>›</button></div>
     <div class="recipe-main">
       <div class="photo">${photos.length ? `<div class="pane" id="pane"><img id="img" alt="Foto av Katrins handskrivna sida med receptet ${esc(titleOf(r))}" draggable="false"></div>
@@ -329,20 +395,24 @@ function startEdit(mark) {
     const src = mark[0] === "t" ? srcTitle(r) : srcText(r), m = [...src.matchAll(MARK)][+mark.slice(1)];
     if (m) { const a = plain(src.slice(0, m.index)).length; pos = [a, a + m[1].length]; id = mark[0] === "t" ? "t-title" : "t-text"; }
   }
-  editing = true; renderRecipe();
+  editing = true; editBase = [titleOf(r), textOf(r).replace(/\s+$/, "")]; renderRecipe();
   const box = document.getElementById(id);
   box.focus({ preventScroll: true });
   if (pos) { box.setSelectionRange(pos[0], pos[1]); reveal(box, pos[0]); }
 }
 const typed = () => [document.getElementById("t-title").value.trim(), document.getElementById("t-text").value.replace(/\s+$/, "")];
-const dirty = () => { if (!editing || !current) return false; const [t, x] = typed(); return t !== titleOf(current) || x !== textOf(current).replace(/\s+$/, ""); };
+// What the two boxes showed when they were drawn. A merge from the cloud may have changed the state since.
+let editBase = ["", ""];
+const dirty = () => { if (!editing || !current) return false; const [t, x] = typed(); return t !== editBase[0] || x !== editBase[1]; };
 function saveEdit() {
-  const r = current, [t, x] = typed(), e = entry(r.id);
-  if (t && t !== titleOf(r)) e.title = remark(srcTitle(r), t);
-  if (x !== textOf(r).replace(/\s+$/, "")) e.text = remark(srcText(r), x);
-  if (e.title != null && plain(e.title) === plain(r.title)) delete e.title;
-  if (e.text != null && plain(e.text) === plain(r.text).replace(/\s+$/, "")) delete e.text;
-  tidy(r.id); save(); editing = false; renderRecipe();
+  const r = current, [t, x] = typed(), was = state[r.id] || {};
+  let title = t && t !== editBase[0] ? remark(srcTitle(r), t) : was.title, text = x !== editBase[1] ? remark(srcText(r), x) : was.text;
+  // Typed back to what data.js says: no longer an edit.
+  if (title != null && plain(title) === plain(r.title).trim()) title = null;
+  if (text != null && plain(text) === plain(r.text).replace(/\s+$/, "")) text = null;
+  if ((title ?? null) !== (was.title ?? null)) set(r.id, "title", title);
+  if ((text ?? null) !== (was.text ?? null)) set(r.id, "text", text);
+  editing = false; renderRecipe();
 }
 
 function exportText() {
@@ -366,12 +436,312 @@ async function exportAll() {
   }
 }
 
+// ---------- The cloud ----------
+// Built like the cloud in Simon's app WO. The review is also kept in a file in a private GitHub repo of his, so it
+// survives a new phone, can be continued on another device, and can be read from the chat without copying.
+// The page saves in the browser first and sends the whole state a moment after each change. On start and when the
+// page comes back, the file is fetched and merged field by field: what was changed last wins (t).
+// The key is a fine-grained GitHub token (Contents: read and write on that one repo). It is kept only in this browser.
+function loadCloud() {
+  try { const c = JSON.parse(localStorage.getItem(CLOUD_KEY)); if (c && typeof c.repo === "string" && typeof c.token === "string") return c; } catch (e) {}
+  return null;
+}
+const confId = c => c ? c.repo + "\n" + c.token : "";
+let cloudSeen = confId(cloud), cloudWarned = false; // The key as this tab last read or wrote it.
+function saveCloud() { try { cloud ? localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)) : localStorage.removeItem(CLOUD_KEY); cloudSeen = confId(cloud); } catch (e) {} }
+// Another tab disconnected or changed the key: follow it. Says whether the key changed.
+function followCloud() {
+  const stored = loadCloud();
+  if (confId(stored) === cloudSeen) return false;
+  cloud = stored; cloudSeen = confId(stored); clearTimeout(syncTimer); syncTimer = null;
+  if (sheetEl && (document.activeElement || {}).tagName !== "INPUT") drawSheet();
+  showSync(); redraw();
+  return true;
+}
+// Only a changed key starts a sync here; the other tab writes "at" after every sync.
+addEventListener("storage", e => { if ((e.key === CLOUD_KEY || e.key === null) && followCloud() && cloud) syncNow(); });
+function scheduleSync() {
+  if (!cloud) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { syncTimer = null; syncNow(); }, 2000);
+  showSync();
+}
+const toB64 = str => { const bytes = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(bin); };
+const fromB64 = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), c => c.charCodeAt(0)));
+// The file in the repo. The same state always gives the same text, so an unchanged state is never sent again.
+function canonical(st) {
+  const recept = {};
+  for (const id of Object.keys(st).sort()) {
+    const e = st[id], n = {}, t = {};
+    for (const f of FIELDS) { if (e[f] != null) n[f] = e[f]; if (e.t && e.t[f]) t[f] = e.t[f]; }
+    n.t = t; recept[id] = n;
+  }
+  return JSON.stringify({ katrin_granskning: 1, recept }, null, 1);
+}
+function mergeStates(local, remote) {
+  const out = {};
+  for (const id of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+    const a = local[id] || {}, b = remote[id] || {}, n = {}, t = {};
+    for (const f of FIELDS) {
+      const ta = (a.t && a.t[f]) || 0, tb = (b.t && b.t[f]) || 0;
+      // Changed at the same moment: a removed value wins (an edit dropped because data.js now has it), then the cloud.
+      const w = ta > tb ? a : tb > ta ? b : a[f] == null ? a : b;
+      if (w[f] != null) n[f] = w[f];
+      if (ta || tb) t[f] = Math.max(ta, tb);
+    }
+    n.t = t; out[id] = n;
+  }
+  return out;
+}
+class CloudError extends Error {}
+class CloudWait extends Error {} // Not reachable or busy for now: try again later, without a warning.
+function cloudFail(res) {
+  const status = res.status;
+  if (status === 429 || status >= 500 || (status === 403 && (res.headers.get("x-ratelimit-remaining") === "0" || res.headers.get("retry-after")))) return new CloudWait("busy");
+  if (status === 401) return new CloudError("Nyckeln fungerar inte längre. Den kan ha gått ut. Lägg in en ny under Molnet.");
+  if (status === 403) return new CloudError("Nyckeln får inte skriva i repot. Ge den rätten Contents: Read and write.");
+  if (status === 404) return new CloudError("Hittar inte repot, eller så får nyckeln inte komma åt det.");
+  return new CloudError(`GitHub svarade med fel ${status}. Försöker igen senare.`);
+}
+async function gh(conf, path, opts = {}) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
+  try {
+    const res = await fetch(`https://api.github.com/repos/${conf.repo}${path}`, {
+      ...opts, cache: "no-store", signal: stop.signal,
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${conf.token}`, "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+    });
+    const body = await res.text(); // Read here, so the time limit covers it too.
+    return { ok: res.ok, status: res.status, headers: res.headers, json: async () => JSON.parse(body) };
+  } catch (e) { throw new CloudWait("offline"); }
+  finally { clearTimeout(timer); }
+}
+const pad2 = n => String(n).padStart(2, "0"), dayOf = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const clock = t => { const d = new Date(t); return `${dayOf(d) === dayOf(new Date()) ? "idag" : `${d.getDate()} ${MONTHS[d.getMonth()]}`} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+// Fetch, merge, and send back when something differs. A file changed by another device in between (409/422)
+// is fetched and merged again.
+async function syncNow() {
+  followCloud();
+  if (!cloud) return;
+  if (syncing) { syncAgain = true; return; }
+  clearTimeout(syncTimer); syncTimer = null;
+  syncing = true;
+  showCloudStatus();
+  const conf = cloud;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const res = await gh(conf, `/contents/${CLOUD_FILE}`);
+      let remote = null, sha = null;
+      if (res.ok) {
+        const j = await res.json().catch(() => null);
+        if (!j) throw new CloudWait("offline"); // Cut off on the way: a network fault, not a foreign file.
+        sha = j.sha;
+        try { const f = JSON.parse(fromB64(j.content || "")); remote = f && f.katrin_granskning === 1 ? clean(f.recept) : null; } catch (e) { remote = null; }
+        if (!remote) throw new CloudError(`Filen ${CLOUD_FILE} i repot är inte från den här sidan. Byt namn på den eller välj ett annat repo.`);
+      } else if (res.status !== 404) throw cloudFail(res);
+      else { const r = await gh(conf, ""); if (!r.ok) throw cloudFail(r); } // 404 on the file: is the repo there?
+      if (cloud !== conf) return; // Disconnected meanwhile.
+      if (remote) {
+        const before = canonical(state);
+        // A comment box with the cursor in it is not redrawn: give it the other device's newer text directly,
+        // so the next keystroke does not write the old text back over it.
+        const box = document.activeElement, boxId = box && box.id === "general" ? "_" : box && box.id === "comment" && current ? current.id : null;
+        const had = boxId && ((state[boxId] || {}).comment || "");
+        state = mergeStates(state, remote);
+        strip();
+        if (canonical(state) !== before) { saveLocal(); redraw(); }
+        if (boxId) { const now = (state[boxId] || {}).comment || ""; if (now !== had) { box.value = now; grow(box); } }
+      }
+      const text = canonical(state);
+      if (remote && text === canonical(remote)) break;
+      const put = await gh(conf, `/contents/${CLOUD_FILE}`, { method: "PUT", body: JSON.stringify({ message: `Katrins recept ${dayOf(new Date())}`, content: toB64(text), ...(sha ? { sha } : {}) }) });
+      if (put.ok) break;
+      if ((put.status === 409 || put.status === 422) && attempt < 3) continue;
+      throw cloudFail(put);
+    }
+    if (cloud === conf) { cloud.at = Date.now(); cloud.error = null; cloudWarned = false; }
+  } catch (e) {
+    // A failed request (no net, GitHub out of reach) is waited out quietly; a refusal from GitHub is shown.
+    if (cloud === conf) {
+      cloud.error = e instanceof CloudWait || e instanceof CloudError ? e.message : `Något gick fel när sidan sparade i molnet (${e && e.message}).`;
+      // In a recipe there is no banner: say it once per visit.
+      if (cloudProblem() && current && !cloudWarned) { cloudWarned = true; toast("Sparas inte i molnet. Se listan."); }
+    }
+  } finally {
+    syncing = false;
+    followCloud();
+    if (cloud === conf) saveCloud();
+    showCloudStatus();
+    if (syncAgain) { syncAgain = false; scheduleSync(); }
+    // Not reached, busy, or an answer that may pass: try again in a minute. A refusal waits for him.
+    else if (cloud === conf && cloud.error && (!cloudProblem() || /Försöker igen senare\.$/.test(cloud.error))) { clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncTimer = null; syncNow(); }, 60000); }
+  }
+}
+// Draws the page again after the cloud brought something new, but not while he is writing or holding the photo:
+// the state is already merged, and the next drawing shows it.
+let redrawDue = false, pressed = false;
+const redrawLater = () => setTimeout(() => { if (redrawDue) redraw(); }, 80);
+addEventListener("pointerdown", () => { pressed = true; }, true);
+for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { pressed = false; redrawLater(); }, true);
+root.addEventListener("focusout", redrawLater);
+function redraw() {
+  const a = document.activeElement;
+  if (editing || pinch || pressed || (a && root.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName))) { redrawDue = true; return; }
+  redrawDue = false;
+  if (current) { const y = (document.getElementById("text") || {}).scrollTop || 0; renderRecipe(); document.getElementById("text").scrollTop = y; }
+  else { const l = document.getElementById("list"); if (l) listPos = l.scrollTop; renderList(); }
+}
+const cloudProblem = () => !!(cloud && cloud.error && cloud.error !== "offline" && cloud.error !== "busy");
+function cloudStatusText() {
+  if (!cloud) return "";
+  if (syncing) return "Sparar …";
+  if (cloud.error === "offline") return "Ingen anslutning just nu. Allt finns kvar i telefonen och sparas i molnet när nätet är tillbaka.";
+  if (cloud.error === "busy") return "GitHub hinner inte just nu. Allt finns kvar i telefonen och sidan försöker igen.";
+  if (cloud.error) return cloud.error;
+  return cloud.at ? `Senast sparat i molnet ${clock(cloud.at)}.` : "Sparar …";
+}
+const cloudBannerHtml = () => cloudProblem() ? `<button class="cloud-banner" data-cloud><b>Sparas inte i molnet.</b> ${esc(cloud.error)}</button>` : "";
+// The cloud at a glance, in the top bar as in WO: green when the cloud has everything, yellow while saving,
+// red when the changes are only in the phone for now, and a hollow gray dot before the cloud is connected.
+function syncState() {
+  if (!cloud) return ["off", "Molnet", "Inte kopplad till molnet"];
+  if (syncing) return ["busy", "Sparar", "Sparar i molnet"];
+  if (cloud.error) return ["local", "Lokalt", "Sparat bara i telefonen just nu"];
+  if (syncTimer || !cloud.at) return ["busy", "Sparar", "Sparar i molnet"];
+  return ["ok", "Sparat", "Allt är sparat i molnet"];
+}
+const syncPill = () => { const s = syncState(); return `<button class="sync ${s[0]}" data-cloud data-sync aria-label="${s[2]}. Visa molnet."><i aria-hidden="true"></i><span>${s[1]}</span></button>`; };
+function showSync() {
+  const s = syncState();
+  root.querySelectorAll("[data-sync]").forEach(el => {
+    el.className = "sync " + s[0]; el.setAttribute("aria-label", s[2] + ". Visa molnet."); el.lastChild.textContent = s[1];
+  });
+}
+function showCloudStatus() {
+  showSync();
+  const el = sheetEl && sheetEl.querySelector("[data-cloud-status]");
+  if (el) { el.textContent = cloudStatusText(); el.classList.toggle("bad", cloudProblem() && !syncing); }
+  const now = sheetEl && sheetEl.querySelector("[data-cloud-now]"); if (now) now.disabled = syncing;
+  const b = document.getElementById("cloud-banner"); if (b) b.innerHTML = cloudBannerHtml();
+}
+
+// The sheet "Molnet": connect, see when it was last saved, change the key or disconnect.
+function woCloud() {
+  try { const c = JSON.parse(localStorage.getItem("wo.cloud.v1")); if (c && typeof c.repo === "string" && typeof c.token === "string" && c.token) return c; } catch (e) {}
+  return null;
+}
+const cloudFieldsHtml = repo => `<label>Repo<input data-cloud-repo value="${esc(repo)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Nyckel (fine-grained token)<input data-cloud-token type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p><a href="https://github.com/settings/personal-access-tokens/new?name=Katrins+recept&description=Sidan+Katrins+recept+i+RECIPES+sparar+granskningen+i+katrin-granskning.json&target_name=simonjsv98&expires_in=366&contents=write" target="_blank" rel="noopener"><b>Skapa nyckeln på GitHub</b></a>. Namn, ett års giltighet och rätten <i>Contents: Read and write</i> är redan ifyllda. Välj under Repository access <i>Only select repositories</i> och bara <i>weekly-data</i>. Tryck <i>Generate token</i>, kopiera nyckeln (den visas bara en gång) och klistra in den ovan.</p>
+    <button class="btn primary" data-cloud-connect>Anslut</button>
+    <p data-cloud-msg aria-live="polite" hidden></p>`;
+function cloudHtml() {
+  cloudOffArmed = false;
+  if (cloud) return `<p>Allt du gör här sparas också i filen ${CLOUD_FILE} i det privata GitHub-repot <b>${esc(cloud.repo)}</b>.</p>
+    <p class="${cloudProblem() && !syncing ? "bad" : ""}" data-cloud-status aria-live="polite">${esc(cloudStatusText())}</p>
+    <button class="btn" data-cloud-now${syncing ? " disabled" : ""}>Spara i molnet nu</button>
+    <details${cloudProblem() ? " open" : ""}><summary>Byt nyckel eller repo</summary><div>${cloudFieldsHtml(cloud.repo)}</div></details>
+    <button class="link" data-cloud-off>Koppla från molnet</button>
+    <p>När du kopplar från finns allt kvar i telefonen och i repot. Ta också bort nyckeln på GitHub om den inte ska användas mer.</p>`;
+  const wo = woCloud();
+  return `<p>Spara granskningen i ett privat GitHub-repo, som i WO. Då finns den kvar om telefonen byts, du kan fortsätta på en annan enhet, och jag kan läsa ändringarna utan att du kopierar dem.</p>
+    <p>Det går bra att använda samma repo som WO. Den här sidan skriver bara i filen ${CLOUD_FILE} och rör inte WO:s fil.</p>
+    ${wo ? `<button class="btn primary" data-cloud-wo>Använd nyckeln från WO</button><p>WO är kopplad till <b>${esc(wo.repo)}</b> i den här webbläsaren. Samma nyckel fungerar här. Annars fyller du i nedan.</p>` : ""}
+    ${cloudFieldsHtml(DEFAULT_REPO)}`;
+}
+let sheetFrom = null;
+function openCloud(from) {
+  closeSheet(true);
+  sheetFrom = from && "sync" in from.dataset ? "[data-sync]" : null;
+  const s = document.createElement("div"); s.className = "sheet cloud-sheet";
+  s.setAttribute("role", "dialog"); s.setAttribute("aria-modal", "true"); s.setAttribute("aria-labelledby", "cloud-h");
+  s.innerHTML = `<div class="sheet-head"><h2 id="cloud-h">Molnet</h2><button class="btn small" data-cloud-close>Stäng</button></div><div class="sheet-body"><div data-cloud-body>${cloudHtml()}</div></div>`;
+  document.body.appendChild(s); sheetEl = s; root.inert = true; fit();
+  s.querySelector("[data-cloud-close]").focus();
+}
+function closeSheet(quiet) {
+  if (!sheetEl) return;
+  sheetEl.remove(); sheetEl = null; root.inert = false;
+  if (quiet) return;
+  redraw();
+  const back = root.querySelector(sheetFrom || "[data-cloud]"); if (back) back.focus();
+}
+const drawSheet = () => { if (sheetEl) sheetEl.querySelector("[data-cloud-body]").innerHTML = cloudHtml(); };
+// The repo answered 404: ask GitHub who the key belongs to and which repos it may use, to say what to change.
+async function whyNotFound(repo, token) {
+  const unknown = new CloudError("Hittar inte repot, eller så får nyckeln inte komma åt det.");
+  const get = async path => {
+    try {
+      const r = await fetch(`https://api.github.com${path}`, { cache: "no-store", headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28" } });
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null; }
+  };
+  const user = await get("/user");
+  if (!user || !user.login) return unknown;
+  const [owner, name] = repo.split("/");
+  if (user.login.toLowerCase() !== owner.toLowerCase()) return new CloudError(`Nyckeln hör till kontot ${user.login}, men repot ligger under ${owner}. Skriv repot som ${user.login}/${name}, eller skapa nyckeln på rätt konto.`);
+  const list = await get("/user/repos?per_page=100&affiliation=owner");
+  if (!Array.isArray(list)) return unknown;
+  const priv = list.filter(r => r.private).map(r => r.name);
+  if (!priv.length) return new CloudError(`Nyckeln fungerar men har inte fått tillgång till något privat repo. Skapa en ny nyckel och välj Only select repositories → ${name}.`);
+  return new CloudError(`Nyckeln fungerar men kommer bara åt ${priv.join(", ")}, inte ${name}. Kontrollera att repot heter just ${name}, eller skapa en ny nyckel med ${name} vald.`);
+}
+// Checks the repo and the key before anything is saved: the repo has to exist, be private and be reachable.
+async function connectCloud(button, from) {
+  const box = sheetEl, msg = box.querySelector("[data-cloud-msg]");
+  const repo = (from ? from.repo : box.querySelector("[data-cloud-repo]").value).trim().replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "").replace(/\.git$/, "");
+  const token = (from ? from.token : box.querySelector("[data-cloud-token]").value).trim();
+  const say = (text, bad) => { button.after(msg); msg.hidden = false; msg.className = bad ? "bad" : ""; msg.textContent = text; msg.scrollIntoView({ block: "nearest" }); };
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return say("Skriv repot som ägare/namn, till exempel simonjsv98/weekly-data.", true);
+  if (!token) return say("Klistra in nyckeln från GitHub.", true);
+  if (!/^[\x21-\x7e]+$/.test(token)) return say("Nyckeln innehåller tecken som inte hör dit. Kopiera den igen från GitHub.", true);
+  button.disabled = true; say("Kontrollerar …");
+  try {
+    const res = await gh({ repo, token }, "");
+    if (res.status === 404) throw await whyNotFound(repo, token);
+    if (res.status === 401) throw new CloudError(from ? "Nyckeln från WO fungerar inte. Den kan ha gått ut. Skapa en ny och fyll i den nedan." : "Nyckeln fungerar inte. Kontrollera att hela nyckeln kom med och att den inte har gått ut.");
+    if (!res.ok) throw cloudFail(res);
+    const info = await res.json();
+    if (!info.private) throw new CloudError("Repot är publikt. Gör det privat på GitHub först, så att ingen annan kan läsa det du skriver.");
+    cloud = { repo, token, at: 0, error: null };
+    saveCloud();
+    say("Ansluten. Hämtar och sparar …");
+    await syncNow();
+    if (sheetEl === box) { drawSheet(); box.querySelector("[data-cloud-close]").focus(); }
+    else if (sheetEl) drawSheet(); else redraw();
+  } catch (e) {
+    say(e instanceof CloudError ? e.message : e instanceof CloudWait && e.message === "busy" ? "GitHub hinner inte just nu. Försök igen om en stund." : "Kunde inte nå GitHub. Kontrollera nätet och försök igen.", true);
+  } finally { button.disabled = false; }
+}
+function disconnectCloud() {
+  cloud = null; saveCloud(); clearTimeout(syncTimer); syncTimer = null;
+  drawSheet();
+  if (sheetEl) sheetEl.querySelector("[data-cloud-close]").focus();
+}
+document.addEventListener("click", e => {
+  if (!sheetEl || !sheetEl.contains(e.target)) return;
+  const t = e.target.closest("[data-cloud-close],[data-cloud-connect],[data-cloud-wo],[data-cloud-now],[data-cloud-off]");
+  if (!t) return;
+  const d = t.dataset;
+  if ("cloudClose" in d) closeSheet();
+  else if ("cloudConnect" in d) connectCloud(t);
+  else if ("cloudWo" in d) { const wo = woCloud(); if (wo) connectCloud(t, wo); }
+  else if ("cloudNow" in d) syncNow();
+  else if ("cloudOff" in d) { if (!cloudOffArmed) { cloudOffArmed = Date.now(); t.textContent = "Tryck igen för att koppla från"; } else if (Date.now() - cloudOffArmed > 500) disconnectCloud(); }
+});
+document.addEventListener("keydown", e => {
+  if (!sheetEl) return;
+  if (e.key === "Escape") closeSheet();
+  else if (e.key === "Enter" && e.target.matches("[data-cloud-repo],[data-cloud-token]")) { const b = e.target.closest("[data-cloud-body], details > div").querySelector("[data-cloud-connect]"); if (b && !b.disabled) connectCloud(b); }
+});
+
 root.addEventListener("click", e => {
-  const t = e.target.closest("[data-open],[data-filter],[data-export],[data-list],[data-go],[data-zoom],[data-photo],[data-edit],[data-save],[data-cancel],[data-reset],[data-done],[data-undone],[data-mark]");
+  const t = e.target.closest("[data-cloud],[data-open],[data-filter],[data-export],[data-list],[data-go],[data-zoom],[data-photo],[data-edit],[data-save],[data-cancel],[data-reset],[data-done],[data-undone],[data-mark]");
   if (!t) return;
   const d = t.dataset;
   if ((d.open != null || "list" in d || d.go) && dirty() && !confirm("Du har ändringar som inte är sparade. Lämna utan att spara?")) return;
-  if (d.open != null) open(d.open);
+  if ("cloud" in d) openCloud(t);
+  else if (d.open != null) open(d.open);
   else if (d.filter) { filter = d.filter; listPos = 0; renderList(); }
   else if ("export" in d) exportAll();
   else if ("list" in d) renderList();
@@ -382,20 +752,20 @@ root.addEventListener("click", e => {
   else if (d.mark != null) startEdit(d.mark);
   else if ("save" in d) saveEdit();
   else if ("cancel" in d) { editing = false; renderRecipe(); }
-  else if ("reset" in d) { if (confirm("Ta bort dina ändringar i det här receptet och visa min avskrift igen?")) { const s = entry(current.id); delete s.title; delete s.text; tidy(current.id); save(); renderRecipe(); } }
-  else if ("done" in d) { entry(current.id).done = true; save(); go(1); }
-  else if ("undone" in d) { delete entry(current.id).done; tidy(current.id); save(); renderRecipe(); }
+  else if ("reset" in d) { if (confirm("Ta bort dina ändringar i det här receptet och visa min avskrift igen?")) { const s = state[current.id] || {}; if (s.title != null) set(current.id, "title", null); if (s.text != null) set(current.id, "text", null); renderRecipe(); } }
+  else if ("done" in d) { set(current.id, "done", true); go(1); }
+  else if ("undone" in d) { set(current.id, "done", null); renderRecipe(); }
 });
 root.addEventListener("input", e => {
   const t = e.target;
   if (t.tagName === "TEXTAREA") grow(t);
-  if (t.id === "comment" && current) { const s = entry(current.id); if (t.value.trim()) s.comment = t.value; else delete s.comment; tidy(current.id); save(); }
-  if (t.id === "general") { const s = entry("_"); if (t.value.trim()) s.comment = t.value; else delete s.comment; tidy("_"); save(); }
+  if (t.id === "comment" && current) set(current.id, "comment", t.value.trim() ? t.value : null);
+  if (t.id === "general") set("_", "comment", t.value.trim() ? t.value : null);
 });
 
 // Keeps the page inside the visible part of the screen, also with the keyboard up.
 const vv = window.visualViewport;
-function fit() { if (vv && vv.scale > 1.01) return; root.style.height = (vv ? vv.height : innerHeight) + "px"; root.style.top = (vv ? vv.offsetTop : 0) + "px"; if (current) sizePhoto(); }
+function fit() { if (vv && vv.scale > 1.01) return; for (const el of [root, sheetEl]) if (el) { el.style.height = (vv ? vv.height : innerHeight) + "px"; el.style.top = (vv ? vv.offsetTop : 0) + "px"; } if (current) sizePhoto(); }
 if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
 addEventListener("resize", fit);
 let view = {};
@@ -403,6 +773,10 @@ try { view = JSON.parse(localStorage.getItem(VIEW)) || {}; } catch (e) {}
 if (["alla", "kvar", "osakra", "avskurna"].includes(view.filter)) filter = view.filter;
 fit(); renderList();
 if (view.id && RECIPES.some(r => r.id === view.id)) open(view.id);
+// The cloud is fetched on start, when the page comes back and when the net returns; what waits is sent when the page is left.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" || syncTimer) syncNow(); });
+addEventListener("online", () => syncNow());
+syncNow();
 </script>
 </body>
 </html>
