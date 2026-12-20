@@ -1113,6 +1113,9 @@ async function updateApp(button){
     const scripts = [...document.scripts].map(s=>s.src).filter(src=>src.startsWith(location.origin));
     const files = [location.href.split("#")[0], ...scripts, "apple-touch-icon.png"];
     await Promise.all(files.map(url => fetch(url,{cache:"reload"}).then(res => { if (!res.ok) throw new Error(url); })));
+    // The separate pages (WIP and the kitchen) are kept by the browser on their own; fetch them too, so they are new
+    // when opened from here. A page that cannot be fetched does not stop the update.
+    await Promise.allSettled(["katrin/","katrin/data.js","kok/"].map(url => fetch(url,{cache:"reload"})));
     if (motion) try { sessionStorage.setItem("updateWipe",JSON.stringify([x,y,Math.round(app.querySelector(".top-bar").getBoundingClientRect().bottom)])); } catch(e){}
     location.reload();
   } catch(e) {
