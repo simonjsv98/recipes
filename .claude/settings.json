@@ -1,0 +1,52 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Notion__notion-fetch",
+      "mcp__Notion__notion-search",
+      "mcp__Notion__notion-create-pages",
+      "mcp__Notion__notion-update-page",
+      "mcp__Notion__notion-move-pages",
+      "mcp__Notion__notion-get-context",
+      "WebSearch",
+      "WebFetch",
+      "Agent",
+      "Workflow",
+      "Read(./**)",
+      "Edit(./**)",
+      "Read(//tmp/claude-0/**)",
+      "Edit(//tmp/claude-0/**)",
+      "Read(//root/.claude/uploads/**)",
+      "Bash(node *)",
+      "Bash(python3 *)",
+      "Bash(nohup python3 -m http.server *)",
+      "Bash(curl -s http://localhost*)",
+      "Bash(curl -sI http://localhost*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git fetch *)",
+      "Bash(git merge *)",
+      "Bash(git branch *)",
+      "Bash(git push -q origin claude/determined-planck-f0fxry*)",
+      "Bash(git push -q origin HEAD:main*)",
+      "Bash(git push origin claude/determined-planck-f0fxry*)",
+      "Bash(git push origin HEAD:main*)",
+      "Bash(git push -u origin claude/determined-planck-f0fxry*)",
+      "Bash(timeout 90 git push *)",
+      "Bash(ls *)",
+      "Bash(grep *)",
+      "Bash(sed -n *)",
+      "Bash(wc *)",
+      "Bash(sleep *)"
+    ],
+    "deny": [
+      "mcp__Notion__notion-delete-pages",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)"
+    ]
+  }
+}
