@@ -26,6 +26,7 @@ Keep this file current. When the workflow, the structure or a standing preferenc
 - `units.js` (the units panel behind the thermometer) and `extras.js` (portion factor, fold-out ingredients under each method step, shopping list, "Senast" with the last opened recipes and "Nytt" with the four newest; Notion page ids grow with creation time, so the highest ids are the newest) are edited directly.
 - COOK and BAKE start with "Alla": every recipe in that part, A to Ö, each row showing where it lives and its total time. It is built from `TREE` when the app loads, so new recipes appear there by themselves. Its rows are `[title, id, "all"]`: they open the recipe in its own place and are left out of counts, search and `findTrail`.
 - In the lists, regions and recipes show their Notion emoji in front of the name. A recipe's emoji is stored as `icon` in the batch files; a region's as `icon` on its node in `TREE`. Each recipe row also shows the total time from its Tid/Planering line (`metaFor`), when there is one.
+- A recipe can have a `subtitle` in the batch files: a short description of the dish, like the line under a heading in a cookbook ("Kokt fläsk med aromatisk buljong"). In the region lists it is shown in gray under the name, with the time on the line below (not in "Alla"). In Notion it is an italic line at the top of the page, above the gray callout. Only the Korea recipes have one so far; Simon wants to start there and take the rest later.
 
 ## Notion
 

@@ -54,6 +54,8 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .recipes .mark { color: var(--muted); flex: none; }
 .link-text { display: flex; flex-direction: column; text-align: left; }
 .link-where, .row-meta { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+.row-sub { font-size: .9rem; color: var(--muted); margin-top: 3px; line-height: 1.3; }
+.row-sub + .row-meta { margin-top: 2px; }
 .recipes .node-row, .recipes .recipe-row, .recipes .link-row { align-items: center; }
 .row-name { display: flex; align-items: center; gap: 12px; text-align: left; }
 .row-icon { width: 1.5em; height: 1.5em; flex: none; }
@@ -301,9 +303,8 @@ const TREE = { title:"RECIPES", sections:[sec(null,
         sec("Proteins",["Glazed Thick Ribs TK","2e1e56f5972280e38133ce5e4914b774"],["Umami Drumsticks TK","2e1e56f5972280ceab5cfb45fdcb85f7"]),
         sec("WIP",["Char siu-tacos med picklad rödlök","41ee56f597228131a81fea8b2f1a5df5"],["Mapo tofu","431e56f5972281b3a5b1e7c4d5312382"])]},
       { title:"Korea", icon:"🇰🇷", sections:[
-        sec("Dishes",["Stir Fry","251e56f5972280d7b5d9dec0ea377d87"]),
-        sec("Sides & Bases",["Fresh Broccoli Coat","2e1e56f597228056bd85ed563949841a"]),
-        sec("WIP",["Tteokbokki","43be56f597228149870fce8e161bcdfa"],["Matkimchi","43ce56f5972281799700f212664e3868"],["Mayak gyeran","43ce56f597228157a2b9c1ee3f58a544"],["Japchae","43ce56f59722812e86fdcdebf62f7786"],["Miyeok-muchim","43ce56f5972281dd83edf4b28c41d9e3"],["Suyuk","43ce56f59722813994f4cc4a99da168c"],["Jeyuk-bokkeum","43ce56f5972281eda5cbeca2b6b25d24"],["Bulgogi","43ce56f5972281b7bb8ed08153dfff5a"])]},
+        sec("Dishes",["Stir Fry","251e56f5972280d7b5d9dec0ea377d87"],["Bulgogi","43ce56f5972281b7bb8ed08153dfff5a"],["Jeyuk-bokkeum","43ce56f5972281eda5cbeca2b6b25d24"],["Suyuk","43ce56f59722813994f4cc4a99da168c"],["Japchae","43ce56f59722812e86fdcdebf62f7786"],["Tteokbokki","43be56f597228149870fce8e161bcdfa"]),
+        sec("Sides & Bases",["Fresh Broccoli Coat","2e1e56f597228056bd85ed563949841a"],["Matkimchi","43ce56f5972281799700f212664e3868"],["Mayak gyeran","43ce56f597228157a2b9c1ee3f58a544"],["Miyeok-muchim","43ce56f5972281dd83edf4b28c41d9e3"])]},
       { title:"Vietnam", icon:"🇻🇳", sections:[
         sec("Dishes",["Pho Ga Vietnamesisk kycklingpho","301e56f59722800cb25fd00406817723"]),
         sec("WIP",["Shrimp noodle sallad","3bfe56f597228063b9e6cee94ae6cecd"])]},
@@ -485,7 +486,9 @@ const rowHtml = (row,s,i,sectionName) => {
     return `<li><button class="recipe-row" data-open="${r.id}"><span class="row-name">${emoji(r.icon)}<span class="link-text"><span>${row[0]}</span><span class="row-meta">${[where, t].filter(Boolean).join(" · ")}</span></span></span><span class="mark">›</span></button></li>`;
   }
   const meta = r && metaFor(r);
-  if (r) return `<li><button class="recipe-row" data-open="${r.id}"><span class="row-name">${emoji(r.icon)}<span class="link-text"><span>${row[0]}</span>${meta?`<span class="row-meta">${meta}</span>`:""}</span></span><span class="mark">›</span></button></li>`;
+  // The short description under the name, like the line under a recipe's heading in a cookbook.
+  const sub = r && r.subtitle ? `<span class="row-sub">${r.subtitle}</span>` : "";
+  if (r) return `<li><button class="recipe-row" data-open="${r.id}"><span class="row-name">${emoji(r.icon)}<span class="link-text"><span>${row[0]}</span>${sub}${meta?`<span class="row-meta">${meta}</span>`:""}</span></span><span class="mark">›</span></button></li>`;
   return `<li><a href="https://app.notion.com/p/${row[1]}" target="_blank" rel="noopener"><span>${row[0]}</span><span class="mark">↗</span></a></li>`;
 };
 
