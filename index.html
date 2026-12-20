@@ -699,7 +699,7 @@ function showStart(){
     </div></div>
     <div class="scroll gutter home-scroll"><div class="home-tiles">
       ${rows.map((row,i)=>`<button class="tile tile-${row.title.toLowerCase()}" data-node="0.${i}">${ILLUSTRATIONS[i]}<span class="tile-label"><span class="tile-name">${row.title}</span><span class="tile-count">${countRecipes(row)} recept</span></span></button>`).join("")}
-      <a class="tile tile-katrin" href="katrin/">${KATRIN_ART}<span class="tile-label"><span class="tile-name">KATRIN</span><span class="tile-count">Handskrivna recept att granska</span></span></a>
+      <a class="tile tile-katrin" href="katrin/">${KATRIN_ART}<span class="tile-label"><span class="tile-name">WIP</span><span class="tile-count">Katrins recept att granska</span></span></a>
       <a class="tile tile-kok" href="kok/" hidden>${KITCHEN_ART}<span class="tile-label"><span class="tile-name">KÖKET</span><span class="tile-count">Planera förvaringen</span></span></a>
     </div></div>`;
 }
