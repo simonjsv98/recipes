@@ -77,6 +77,7 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .part-name { font-weight: 600; font-size: 1.05rem; padding-block: 18px 2px; }
 .note-heading { font-weight: 600; margin-top: 18px; }
 .note-line { margin-top: 8px; font-size: 1.05rem; }
+.note-img { display: block; width: 120px; height: auto; margin-top: 10px; border-radius: 12px; }
 /* A schedule note ("Tidsplan …") whose lines read "Dag 10:00 · Kort rubrik — hela texten" becomes a timeline, with the full schedule below. */
 .tl { margin-top: 12px; --tlc: 3.3em; }
 .ptl { --tlc: 4.4em; }
@@ -242,6 +243,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .tile-cook { background: #E63B1F; color: #FFE3EA; }
 .tile-bake { background: #4A2212; color: #F9E27D; }
 .tile-feast { background: #FFC9D6; color: #4A2212; }
+.tile-tilda { order: 2; background: #A9C29A; color: #4A2212; }
 .tile-kok { background: #F9E27D; color: #4A2212; display: block; text-decoration: none; }
 .tile-kok[hidden] { display: none; }
 /* Last on the start page, below "Senast" and "Nytt" (Simon's wish). */
@@ -374,11 +376,9 @@ const TREE = { title:"RECIPES", sections:[sec(null,
         sec("Proteins",["Pulled Pork TK","2d8e56f59722807cacd5d21424ae702b"],["Hel kalkon i ugnen","40be56f59722817484a5d19a544a3428"]),
         sec("Sides & Bases",["Coleslaw","2d8e56f5972280a9afb8d7b01e9ca9f2"],["Brysselkål med pancetta","40be56f59722815b8ab3d0375b93caa3"]),
         sec("Sauces & Process",["Gravy – sky till kalkonen","40be56f5972281c59083eaffea56ccde"])]},
-      { title:"Super Simple", icon:"⚡", sections:[sec(null,["Super Simple Carbonara","251e56f5972280989ee6f2757b37568b"],["Super Simple Pea Pasta","2b9e56f5972280c492f0fedd01c06cb9"])]},
-      { title:"Katrin", icon:"📒", sections:[sec("Dishes",["Flygande Jakob","43ce56f5972281d991cfd9f6599a6b09"],["Gnocci med tomatsås","43ce56f5972281b6a3bcc35e0f5f5ec8"]),sec("Sides & Bases",["Helmuts ägghalvor","43ce56f59722810f98b5ea287a1d7624"],["Ugnsbakad färsk vitlök","43ce56f59722819a8408dfe144d8fef3"])]}
+      { title:"Super Simple", icon:"⚡", sections:[sec(null,["Super Simple Carbonara","251e56f5972280989ee6f2757b37568b"],["Super Simple Pea Pasta","2b9e56f5972280c492f0fedd01c06cb9"])]}
     )]},
   { title:"BAKE", sections:[
-    sec(null,{ title:"Katrin", icon:"📒", sections:[sec("Bröd och bakverk",["Citronrutor","43ce56f5972281618a6ee57ccdbd3779"],["Engelska Rolls","43ce56f59722810ca584c0735dd6f223"],["Karins Drömmar","43ce56f5972281399d7cc96f7205df8c"],["Pepparkakor","43ce56f597228196b507f5dabd1ddf06"],["Espressokaka","43ce56f597228129832bf7007d14c7d0"],["Paj med paranötter och rom","43ce56f597228196a28fd873b9d45753"]),sec("Desserter",["Mannapannkaka med vaniljblåbär","43ce56f597228143a63ec5b1ba0e3b9f"],["Fikon i moccasås","43ce56f59722818db414cb6aab9e5a83"],["Äggost från Klädesholmen","43ce56f5972281ae9d77c913f83efa72"],["Fattiga Riddare","43ce56f5972281fd9466c23f8d2fd8f6"],["Mormor Karins Småländska ostkaka","43ce56f597228167add3cd0ad77b96e2"],["Vinkokta Päron m. vaniljcocotte","43ce56f59722818e9bc6fa8bb9544a70"]),sec("Såser",["Kolasås med muscovadosocker","43ce56f5972281a69b36f328ad1cfd3a"])]}),
     sec("Bullar och frallor",["Klassiska bullar","256e56f59722802cb1c2f242db9d6fd3"],["Surdegsfrallor","2b6e56f5972280e78d89e8e5adb48749"],["Lussebullar","2bbe56f597228082ae4df751df460344"],["Klassiska hamburgerbröd","334e56f597228063a7ccc02ea470a391"]),
     sec("Glass",["Glass – No Churn","2bbe56f5972280b1a5b1ff972f566fae"],["Fransk vaniljglass – Crème Anglaise","2d8e56f59722804ba3c2e698fdab230b"],["Kaffeglass","3d9e56f5972280bb997fdfde6e80562f"],["Salted Caramel Glass","2dbe56f5972280a4b3c7e41a1f144645"],["Hazelnut Ice Cream","301e56f59722809fb200d3624b07a485"],["Almond Ice Cream","2e4e56f59722804f8611e783591d5d34"],["Gelato Fior Di Latte","3d8e56f5972280b79f6cc796be6755ee"],["Vaniljglass (David Lebovitz)","430e56f59722814d9154ebbb3bef125a"]),
     sec("Sorbet",["Grundsockerlag – till glass","3a8e56f5972280b7944de3907e0398dd"],["Blåbärssorbet","3a8e56f597228071b654ddb7f5ce4d81"]),
@@ -392,7 +392,8 @@ const TREE = { title:"RECIPES", sections:[sec(null,
   { title:"FEAST", sections:[
     sec(null,{ title:"Allahelgonamiddag", icon:"🦃", sections:[sec(null,["Hel kalkon i ugnen","40be56f59722817484a5d19a544a3428","link"],["Gravy – sky till kalkonen","40be56f5972281c59083eaffea56ccde","link"],["Brysselkål med pancetta","40be56f59722815b8ab3d0375b93caa3","link"],["Majsbröd","40ae56f5972281cc8aefd85037bb0a63","link"],["Pumpapaj med karamelliserad honung","40be56f5972281cd8317e26f689b6dc6","link"],["Flaky All-Butter Pie Dough","40be56f59722817191d6dae60030f9cf","link"])]},
       { title:"Jul", icon:"🎄", sections:[sec(null,["Lussebullar","2bbe56f597228082ae4df751df460344","link"],["Julköttbullar","412e56f5972281888dd0dc1f6cf32d95","link"],["Smörkola","425e56f5972281a883dad866b13cd456","link"],["Anklår confit sous vide","43ae56f5972281bbaab7cc39ccab33ce","link"],["Julskinka sous vide","43ce56f597228176adb1d1f4c461c72e","link"],["Janssons frestelse","43ce56f5972281f491e6f0b3c72aa4af","link"],["Revbensspjäll med julmustglaze","43ce56f59722816fbf06c58caa15b64d","link"])]})
-  ]}
+  ]},
+  { title:"Tildas samling", tile:"tilda", sections:[sec("Mat",["Flygande Jakob","43ce56f5972281d991cfd9f6599a6b09"],["Gnocci med tomatsås","43ce56f5972281b6a3bcc35e0f5f5ec8"]),sec("Tillbehör",["Helmuts ägghalvor","43ce56f59722810f98b5ea287a1d7624"],["Ugnsbakad färsk vitlök","43ce56f59722819a8408dfe144d8fef3"]),sec("Bröd och bakverk",["Citronrutor","43ce56f5972281618a6ee57ccdbd3779"],["Engelska Rolls","43ce56f59722810ca584c0735dd6f223"],["Karins Drömmar","43ce56f5972281399d7cc96f7205df8c"],["Pepparkakor","43ce56f597228196b507f5dabd1ddf06"],["Espressokaka","43ce56f597228129832bf7007d14c7d0"],["Paj med paranötter och rom","43ce56f597228196a28fd873b9d45753"]),sec("Desserter",["Mannapannkaka med vaniljblåbär","43ce56f597228143a63ec5b1ba0e3b9f"],["Fikon i moccasås","43ce56f59722818db414cb6aab9e5a83"],["Äggost från Klädesholmen","43ce56f5972281ae9d77c913f83efa72"],["Fattiga Riddare","43ce56f5972281fd9466c23f8d2fd8f6"],["Mormor Karins Småländska ostkaka","43ce56f597228167add3cd0ad77b96e2"],["Vinkokta Päron m. vaniljcocotte","43ce56f59722818e9bc6fa8bb9544a70"]),sec("Såser",["Kolasås med muscovadosocker","43ce56f5972281a69b36f328ad1cfd3a"])]}
 )]};
 // "Alla" at the top of COOK and BAKE: every recipe in that part, A to Ö, each row showing where it lives.
 // Its rows are [title, id, "all"]: like links they open the recipe in its own place and are not counted twice.
@@ -743,7 +744,8 @@ const KITCHEN_ART = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><g transfor
 const ILLUSTRATIONS = [
   '<svg viewBox="0 0 2048 2048" aria-hidden="true"><path fill="#FFC9D6" d="M470 1330C410 1090 560 800 860 745C1110 700 1390 830 1450 1090C1500 1310 1400 1560 1170 1680C960 1790 680 1730 570 1580C520 1510 490 1420 470 1330Z"/><path fill="#FFC9D6" d="M1290 560C1270 450 1360 350 1480 355C1590 360 1650 460 1620 565C1595 660 1500 705 1410 680C1345 660 1302 620 1290 560Z"/><path fill="#FFC9D6" d="M1065 440C1060 385 1105 345 1155 352C1205 360 1225 410 1208 455C1190 495 1140 510 1105 492C1082 480 1068 465 1065 440Z"/></svg>',
   '<svg viewBox="0 0 2048 2048" aria-hidden="true"><path fill="#F9E27D" d="M400 1370C350 1130 470 850 720 730C960 615 1300 640 1490 800C1660 945 1720 1170 1650 1370C1615 1470 1510 1510 1400 1500C1150 1480 900 1490 650 1510C520 1520 425 1480 400 1370Z"/><path fill="#4A2212" d="M690 1150C690 1020 760 900 860 810C885 790 915 815 900 845C850 940 800 1040 775 1150C765 1195 695 1195 690 1150Z"/><path fill="#4A2212" d="M960 1180C965 1030 1035 880 1150 780C1178 758 1208 785 1192 818C1130 925 1075 1040 1050 1180C1040 1228 962 1228 960 1180Z"/><path fill="#4A2212" d="M1245 1150C1255 1040 1315 940 1395 870C1420 850 1448 872 1435 900C1392 985 1355 1065 1332 1150C1322 1195 1250 1195 1245 1150Z"/></svg>',
-  '<svg viewBox="0 0 2048 2048" aria-hidden="true"><g transform="translate(-380 -358) scale(1.3)"><path fill="#4A2212" d="M1260 590C1000 600 760 790 740 1060C720 1330 930 1520 1190 1500C1300 1492 1390 1450 1450 1390C1230 1400 1040 1260 1010 1050C985 860 1080 680 1260 590Z"/></g></svg>'
+  '<svg viewBox="0 0 2048 2048" aria-hidden="true"><g transform="translate(-380 -358) scale(1.3)"><path fill="#4A2212" d="M1260 590C1000 600 760 790 740 1060C720 1330 930 1520 1190 1500C1300 1492 1390 1450 1450 1390C1230 1400 1040 1260 1010 1050C985 860 1080 680 1260 590Z"/></g></svg>',
+  '<svg viewBox="0 0 2048 2048" aria-hidden="true"><path fill="#E63B1F" d="M1024 1640C880 1530 560 1300 500 1040C455 845 575 660 760 650C880 644 970 715 1024 810C1078 715 1168 644 1288 650C1473 660 1593 845 1548 1040C1488 1300 1168 1530 1024 1640Z"/><path fill="#FFE3EA" d="M700 900C690 820 740 760 810 760C840 760 850 790 830 810C790 840 760 880 750 930C740 970 705 960 700 900Z"/></svg>'
 ];
 const KATRIN_ART = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><g transform="rotate(7 1024 1024)"><rect x="560" y="450" width="960" height="1220" rx="80" fill="#E63B1F"/><g fill="#F9E27D"><rect x="800" y="650" width="420" height="56" rx="28"/><rect x="800" y="840" width="560" height="36" rx="18"/><rect x="800" y="950" width="500" height="36" rx="18"/><rect x="800" y="1060" width="560" height="36" rx="18"/><rect x="800" y="1250" width="560" height="36" rx="18"/><rect x="800" y="1360" width="380" height="36" rx="18"/></g><g fill="#4A2212"><rect x="470" y="590" width="190" height="44" rx="22"/><rect x="470" y="740" width="190" height="44" rx="22"/><rect x="470" y="890" width="190" height="44" rx="22"/><rect x="470" y="1040" width="190" height="44" rx="22"/><rect x="470" y="1190" width="190" height="44" rx="22"/><rect x="470" y="1340" width="190" height="44" rx="22"/><rect x="470" y="1490" width="190" height="44" rx="22"/></g></g></svg>`;
 function showStart(){
@@ -757,7 +759,7 @@ function showStart(){
       </div>
     </div></div>
     <div class="scroll gutter home-scroll"><div class="home-tiles">
-      ${rows.map((row,i)=>`<button class="tile tile-${row.title.toLowerCase()}" data-node="0.${i}">${ILLUSTRATIONS[i]}<span class="tile-label"><span class="tile-name">${row.title}</span><span class="tile-count">${countRecipes(row)} recept</span></span></button>`).join("")}
+      ${rows.map((row,i)=>`<button class="tile tile-${row.tile || row.title.toLowerCase()}" data-node="0.${i}">${ILLUSTRATIONS[i]}<span class="tile-label"><span class="tile-name">${row.title}</span><span class="tile-count">${countRecipes(row)} recept</span></span></button>`).join("")}
       <a class="tile tile-katrin" href="katrin/">${KATRIN_ART}<span class="tile-label"><span class="tile-name">WIP</span><span class="tile-count">Katrins recept att granska</span></span></a>
       <a class="tile tile-kok" href="kok/" hidden>${KITCHEN_ART}<span class="tile-label"><span class="tile-name">KÖKET</span><span class="tile-count">Planera förvaringen</span></span></a>
     </div></div>`;
@@ -845,7 +847,7 @@ function showRecipe(r){
           <span class="no">${i+1}</span>
           <p class="text">${linkify(markTimes(t))}</p>
         </li>`;}).join("")}</ol>`).join("")}
-      ${otherNotes(r).length?`<p class="label block-label">Anteckningar</p>${otherNotes(r).map(n=>`${n.heading?`<p class="note-heading">${n.heading}</p>`:""}${n.lines.map(l=>`<p class="note-line">${linkify(l)}</p>`).join("")}`).join("")}`:""}
+      ${otherNotes(r).length?`<p class="label block-label">Anteckningar</p>${otherNotes(r).map(n=>`${n.heading?`<p class="note-heading">${n.heading}</p>`:""}${n.lines.map(noteLine).join("")}`).join("")}`:""}
       ${r.image?`<figure class="dish"><img src="${r.image.url}" alt="${r.title}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><figcaption>Bild: <a href="${r.image.source}" target="_blank" rel="noopener">${r.image.site} ↗</a></figcaption></figure>`:""}
       <div class="foot">
         <a class="link" href="${r.notion}" target="_blank" rel="noopener">Redigera i Notion ↗</a>
@@ -944,10 +946,13 @@ const otherNotes = r => r.notes.filter(n => !(n.heading && timeline(n.lines)) &&
 // A note headed "Skärschema – Namn" opens from a button under the schedules: its image file is drawn, the other lines follow.
 const isCutPlan = n => n.heading && /^Skärschema\s*[–-]/.test(n.heading);
 const cutPlans = r => r.notes.filter(isCutPlan);
+const imageLine = l => l.match(/^\[\[(files\/[\w.-]+\.(?:svg|png|jpe?g))\|([^\]]+)\]\]$/);
 const cutPlanHtml = n => n.lines.map(l => {
-  const m = l.match(/^\[\[(files\/[\w.-]+\.(?:svg|png|jpe?g))\|([^\]]+)\]\]$/);
+  const m = imageLine(l);
   return m ? `<img class="cut-plan" src="${m[1]}" alt="${m[2]}">` : `<p class="note-line">${linkify(l)}</p>`;
 }).join("");
+// In other notes, a line that is only an image file is drawn as a small picture (like Katrin's drawings).
+const noteLine = l => { const m = imageLine(l); return m ? `<img class="note-img" src="${m[1]}" alt="${m[2]}">` : `<p class="note-line">${linkify(l)}</p>`; };
 function openSheet(title = "Ingredienser", body = allIngredients(recipe), tall = false){
   sheet.innerHTML = `<div class="sheet${tall?" tall":""}" role="dialog" aria-modal="true" aria-label="${title}">
     <div class="gutter"><div class="top"><h2 class="sheet-title">${title}</h2></div></div>

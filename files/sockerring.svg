@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Sockerring: degen rullad till en ring, ovansidan i pärlsocker">
+  <rect width="200" height="200" rx="16" fill="#ffffff"/>
+  <!-- Degen rullad till en ring -->
+  <circle cx="100" cy="100" r="58" fill="none" stroke="#9a6a32" stroke-width="34"/>
+  <circle cx="100" cy="100" r="58" fill="none" stroke="#e9c48c" stroke-width="30"/>
+  <circle cx="100" cy="100" r="62" fill="none" stroke="#f4dcae" stroke-width="8" opacity=".8"/>
+  <!-- Pärlsocker på ovansidan -->
+  <g fill="#ffffff" stroke="#b9a58a" stroke-width="1.2">
+    <circle cx="100" cy="47" r="4.2"/><circle cx="127" cy="53" r="3.8"/><circle cx="147" cy="70" r="4.2"/>
+    <circle cx="157" cy="96" r="3.8"/><circle cx="153" cy="124" r="4.2"/><circle cx="137" cy="146" r="3.8"/>
+    <circle cx="112" cy="157" r="4.2"/><circle cx="85" cy="156" r="3.8"/><circle cx="62" cy="144" r="4.2"/>
+    <circle cx="47" cy="121" r="3.8"/><circle cx="43" cy="94" r="4.2"/><circle cx="52" cy="69" r="3.8"/>
+    <circle cx="73" cy="52" r="4.2"/><circle cx="114" cy="44" r="3.2"/><circle cx="160" cy="110" r="3.2"/>
+    <circle cx="98" cy="160" r="3.2"/><circle cx="41" cy="107" r="3.2"/><circle cx="87" cy="45" r="3.2"/>
+    <circle cx="139" cy="61" r="3"/><circle cx="148" cy="137" r="3"/><circle cx="72" cy="152" r="3"/><circle cx="48" cy="80" r="3"/>
+  </g>
+</svg>
