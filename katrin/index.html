@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Katrins recept</title>
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F3F2EF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap">
+<style>
+/* Review page for Katrin's handwritten recipes. Each recipe shows the photo of the original page above
+   the transcription, so the two can be compared. Simon corrects the text, writes comments and ticks
+   recipes off. Everything is saved in this browser, and "Kopiera ändringar" copies it as JSON to paste
+   into the chat. The recipes are in data.js, the photos in foto/. */
+:root { --bg: #F3F2EF; --surface: #FBFAF8; --ink: #1B1A18; --muted: #6F6C64; --line: #DEDCD6; --accent: #4A2212; --hi: #E63B1F; --mark: #FBE38A; --ok: #2E6B3E; --display: "Google Sans", system-ui, -apple-system, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 17px/1.45 var(--display); overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+button, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The page follows the visible part of the screen, so the photo stays in view while the keyboard is up. */
+#root { touch-action: pan-x pan-y; position: fixed; left: 0; right: 0; top: 0; height: 100%; display: flex; flex-direction: column; }
+.bar { flex: none; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); background: var(--bg); min-height: 52px; }
+.back { flex: none; min-height: 44px; display: inline-flex; align-items: center; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.bar-title { flex: 1; min-width: 0; font-weight: 600; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-count { flex: none; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.step { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; line-height: 1; border-radius: 22px; }
+.step:disabled { opacity: .3; }
+
+/* List */
+.scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.pad { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); max-width: 640px; margin-inline: auto; }
+.intro { padding-block: 18px 6px; color: var(--muted); font-size: .95rem; }
+.progress { height: 6px; border-radius: 3px; background: var(--line); margin-block: 14px 4px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--ok); border-radius: 3px; }
+.chips { display: flex; gap: 8px; padding-block: 14px 8px; flex-wrap: wrap; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); font-size: .92rem; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.rows { list-style: none; padding: 0; }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; padding-block: 13px; border-top: 1px solid var(--line); min-height: 58px; }
+.rows li:last-child .row, .rows li:has(+ .sep) .row { border-bottom: 1px solid var(--line); }
+.sep + li .row { border-top: 0; }
+.nr { flex: none; width: 2.4em; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .95rem; }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row-title { font-size: 1.08rem; line-height: 1.3; }
+.row-sub { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+.row-sub b { font-weight: 500; color: #8A5A00; }
+.tick { flex: none; width: 26px; height: 26px; border-radius: 13px; border: 1.5px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; color: transparent; }
+.done .tick { background: var(--ok); border-color: var(--ok); color: #fff; }
+.done .row-title { color: var(--muted); }
+.sep { padding-block: 26px 10px; }
+.sep h2 { font-size: .8rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sep p { font-size: .9rem; color: var(--muted); margin-top: 4px; }
+.empty { padding-block: 28px; color: var(--muted); }
+.general { padding-block: 26px 10px; }
+.general label, .field label { display: block; font-size: .85rem; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+textarea, .title-input { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 11px 12px; line-height: 1.45; resize: none; outline: none; }
+textarea:focus, .title-input:focus { border-color: var(--ink); }
+textarea:focus-visible, .title-input:focus-visible { outline: none; }
+.foot { flex: none; display: flex; gap: 10px; align-items: center; padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 10px) max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); background: var(--bg); }
+.btn { min-height: 48px; padding: 0 18px; border-radius: 24px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; text-align: center; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
+.btn.primary { flex: 1; background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.btn.go { flex: 1; background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn.small { min-height: 40px; padding: 0 14px; font-size: .92rem; }
+.foot-note { flex: 1; min-width: 0; font-size: .82rem; color: var(--muted); line-height: 1.3; }
+
+/* Recipe: the photo above, the text below. */
+.photo { flex: none; height: 44%; position: relative; background: #2A2826; border-bottom: 1px solid var(--line); }
+.pane { position: absolute; inset: 0; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.pane img { display: block; max-width: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pane::after { content: ""; display: block; height: 64px; }
+.zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 8px; }
+.zoom button, .pick button { width: 44px; height: 44px; border-radius: 22px; background: rgba(27,26,24,.78); color: #fff; font-size: 1.35rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.pick { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 8px; }
+.pick button { width: auto; padding: 0 14px; font-size: .9rem; font-weight: 500; }
+.pick button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+.body { padding-block: 16px 20px; }
+.head { display: flex; align-items: flex-start; gap: 12px; }
+.head h1 { flex: 1; min-width: 0; font-size: 1.3rem; line-height: 1.25; font-weight: 600; }
+.head h1 span { color: var(--muted); font-weight: 500; margin-right: .35em; font-variant-numeric: tabular-nums; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 12px; font-size: 1.05rem; line-height: 1.5; }
+mark { background: var(--mark); color: inherit; border-radius: 4px; padding: 1px 3px; margin: 0 -1px; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.note { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: #ECEAE4; font-size: .9rem; line-height: 1.4; color: #4F4C45; }
+.missing { margin-top: 12px; color: var(--muted); font-style: italic; }
+.hint { margin-top: 12px; font-size: .88rem; color: var(--muted); }
+.hint mark { cursor: default; }
+.state { margin-top: 12px; font-size: .88rem; color: var(--muted); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.state button { text-decoration: underline; min-height: 36px; }
+.field { margin-top: 18px; }
+.edit .title-input { font-weight: 600; font-size: 1.1rem; margin-bottom: 10px; }
+.toast { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 20px; font-size: .92rem; max-width: calc(100% - 32px); text-align: center; }
+.sheet { position: fixed; z-index: 30; inset: 0; background: var(--bg); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px calc(env(safe-area-inset-bottom, 0px) + 14px); gap: 12px; }
+.sheet textarea { flex: 1; font: 13px/1.4 ui-monospace, Menlo, monospace; }
+.recipe-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+@media (min-width: 900px) and (orientation: landscape) {
+  .recipe-main { flex-direction: row; }
+  .photo { height: auto; flex: 1.2; border-bottom: 0; border-right: 1px solid var(--line); }
+  .recipe-main > .scroll { flex: 1; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="data.js"></script>
+<script>
+const DATA = window.KATRIN || { photos: {}, recipes: [] };
+const RECIPES = DATA.recipes;
+const KEY = "katrin-granskning-v1";
+const root = document.getElementById("root");
+
+let toastTimer = null;
+// What Simon has changed: { [id]: { title?, text?, comment?, done? } } and one general comment under "_".
+let state = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Kunde inte spara i telefonen"); } };
+const entry = id => state[id] || (state[id] = {});
+const tidy = id => { const s = state[id]; if (s && !Object.keys(s).length) delete state[id]; };
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// In the transcription {?word} marks a place where the handwriting was hard to read.
+const MARK = /\{\?([^}]*)\}/g;
+const plain = s => s.replace(MARK, "$1");
+const marks = s => (s.match(MARK) || []).length;
+const marked = (s, k) => { let n = 0; return esc(s).replace(MARK, (m, w) => `<mark data-mark="${k}${n++}">${w || "…"}</mark>`); };
+
+const srcTitle = r => (state[r.id] && state[r.id].title != null) ? state[r.id].title : r.title;
+const srcText = r => (state[r.id] && state[r.id].text != null) ? state[r.id].text : r.text;
+const titleOf = r => plain(srcTitle(r)), textOf = r => plain(srcText(r));
+// Puts back the marks that an edit did not touch: those before the first changed character and after the last.
+function remark(src, now) {
+  const old = plain(src); if (old === now) return src;
+  let p = 0; while (p < old.length && p < now.length && old[p] === now[p]) p++;
+  let s = 0; while (s < old.length - p && s < now.length - p && old[old.length - 1 - s] === now[now.length - 1 - s]) s++;
+  const d = now.length - old.length; let out = "", at = 0, gone = 0;
+  for (const m of src.matchAll(MARK)) {
+    const a = m.index - gone, b = a + m[1].length; gone += 3;
+    const from = b < p ? a : a > old.length - s ? a + d : -1; if (from < 0) continue;
+    out += now.slice(at, from) + "{?" + now.slice(from, from + m[1].length) + "}"; at = from + m[1].length;
+  }
+  return out + now.slice(at);
+}
+// An edit that is now in data.js is no longer an edit.
+{ let dropped = false;
+  for (const r of RECIPES) { const s = state[r.id]; if (!s) continue;
+    if (s.title != null && plain(s.title) === plain(r.title).trim()) { delete s.title; dropped = true; }
+    if (s.text != null && plain(s.text) === plain(r.text).replace(/\s+$/, "")) { delete s.text; dropped = true; }
+    tidy(r.id); }
+  if (dropped) save(); }
+const edited = r => !!state[r.id] && (state[r.id].title != null || state[r.id].text != null);
+const isDone = r => !!(state[r.id] && state[r.id].done);
+const commentOf = r => (state[r.id] && state[r.id].comment) || "";
+const unsure = r => marks(srcTitle(r)) + marks(srcText(r));
+
+let filter = "alla", current = null, editing = false, photoAt = 0, listPos = 0;
+const VIEW = KEY + "-vy";
+const keepView = () => { try { localStorage.setItem(VIEW, JSON.stringify({ filter, id: current && current.id })); } catch (e) {} };
+// The recipes to step through, fixed when a recipe is opened from the list, so ticking one off does not reshuffle them.
+let nav = [];
+const shown = () => RECIPES.filter(r => filter === "kvar" ? !isDone(r) : filter === "osakra" ? unsure(r) > 0 && !isDone(r) : filter === "avskurna" ? r.cut : true);
+
+function toast(msg) {
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg; document.body.appendChild(t);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 2600);
+}
+
+function renderList() {
+  current = null; editing = false; photoKey = "";
+  const done = RECIPES.filter(isDone).length, left = RECIPES.length - done;
+  const osakra = RECIPES.filter(r => unsure(r) > 0 && !isDone(r)).length;
+  const list = shown(), cutCount = RECIPES.filter(r => r.cut).length;
+  // The recipes that are cut off in their photo come last, under their own heading.
+  const firstCut = filter === "avskurna" ? null : list.find(r => r.cut);
+  const row = r => `${r === firstCut ? `<li class="sep"><h2>Avskurna i fotot</h2><p>Något av receptet är utanför bilden. De här sidorna behöver fotas om för att bli hela.</p></li>` : ""}<li><button class="row${isDone(r) ? " done" : ""}" data-open="${esc(r.id)}"><span class="nr">${esc(r.nr)}</span><span class="row-text"><span class="row-title">${esc(titleOf(r))}</span>${sub(r)}</span><span class="tick" aria-label="${isDone(r) ? "Klar" : "Inte klar"}">✓</span></button></li>`;
+  const sub = r => {
+    const bits = [];
+    const u = unsure(r); if (u) bits.push(`<b>${u} ${u === 1 ? "osäkert ställe" : "osäkra ställen"}</b>`);
+    if (r.cut) bits.push("Avskuret");
+    if (edited(r)) bits.push("Ändrad");
+    if (commentOf(r)) bits.push("Kommentar");
+    return bits.length ? `<span class="row-sub">${bits.join(" · ")}</span>` : "";
+  };
+  root.innerHTML = `
+    <div class="bar"><a class="back" href="../">← RECIPES</a><span class="bar-title">Katrins recept</span><span class="bar-count">${done} av ${RECIPES.length} klara</span></div>
+    <div class="scroll" id="list"><div class="pad">
+      <p class="intro">Jämför avskriften med fotot av Katrins sida. Rätta texten, skriv en kommentar om något ska ändras och bocka av receptet när det stämmer.</p>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${RECIPES.length}" aria-valuenow="${done}" aria-label="Klara recept"><i style="width:${RECIPES.length ? 100 * done / RECIPES.length : 0}%"></i></div>
+      <div class="chips">
+        <button class="chip" data-filter="alla" aria-pressed="${filter === "alla"}">Alla ${RECIPES.length}</button>
+        <button class="chip" data-filter="kvar" aria-pressed="${filter === "kvar"}">Kvar ${left}</button>
+        <button class="chip" data-filter="osakra" aria-pressed="${filter === "osakra"}">Osäkra ${osakra}</button>
+        ${cutCount ? `<button class="chip" data-filter="avskurna" aria-pressed="${filter === "avskurna"}">Avskurna ${cutCount}</button>` : ""}
+      </div>
+      ${list.length ? `<ul class="rows">${list.map(row).join("")}</ul>`
+        : `<p class="empty">${filter === "kvar" ? "Alla recept är klara." : "Inga recept här."}</p>`}
+      <div class="general"><label for="general">Kommentar som gäller alla recept</label><textarea id="general" rows="3" placeholder="Till exempel hur något ska skrivas genomgående">${esc((state._ && state._.comment) || "")}</textarea></div>
+    </div></div>
+    <div class="foot"><span class="foot-note">Sparas i den här telefonen. Kopiera och klistra in i chatten när du vill att ändringarna förs in.</span><button class="btn primary" data-export style="flex:none">Kopiera ändringar</button></div>`;
+  document.getElementById("list").scrollTop = listPos;
+  keepView();
+}
+
+const photoFile = name => `foto/${name}.jpg`;
+let photoKey = "";
+function renderRecipe() {
+  const r = current, list = nav, at = list.indexOf(r);
+  const was = document.getElementById("pane"), key = r.id + "/" + photoAt, keep = was && key === photoKey ? [was.scrollLeft, was.scrollTop] : null;
+  photoKey = key;
+  const photos = r.photos || [];
+  if (photoAt >= photos.length) photoAt = 0;
+  const u = unsure(r);
+  root.innerHTML = `
+    <div class="bar"><button class="back" data-list>← Lista</button><span class="bar-title"></span><span class="bar-count">${at + 1} av ${list.length}</span>
+      <button class="step" data-go="-1" aria-label="Föregående recept" ${at <= 0 ? "disabled" : ""}>‹</button><button class="step" data-go="1" aria-label="Nästa recept" ${at >= list.length - 1 ? "disabled" : ""}>›</button></div>
+    <div class="recipe-main">
+      <div class="photo">${photos.length ? `<div class="pane" id="pane"><img id="img" alt="Foto av Katrins handskrivna sida med receptet ${esc(titleOf(r))}" draggable="false"></div>
+        ${photos.length > 1 ? `<div class="pick">${photos.map((p, i) => `<button data-photo="${i}" aria-pressed="${i === photoAt}">Bild ${i + 1}</button>`).join("")}</div>` : ""}
+        <div class="zoom"><button data-zoom="-1" aria-label="Zooma ut">−</button><button data-zoom="1" aria-label="Zooma in">+</button></div>` : ""}</div>
+      <div class="scroll" id="text"><div class="pad body">${editing ? `
+        <div class="edit">
+          <input class="title-input" id="t-title" aria-label="Receptets namn" value="${esc(titleOf(r))}" autocomplete="off" autocapitalize="sentences">
+          <textarea id="t-text" rows="8" aria-label="Receptets text" autocapitalize="sentences">
+${esc(textOf(r))}</textarea>
+        </div>` : `
+        <div class="head"><h1>${r.nr ? `<span>${esc(r.nr)}.</span>` : ""}${marked(srcTitle(r), "t")}</h1><button class="btn small" data-edit>Ändra</button></div>
+        ${textOf(r) ? `<div class="text" id="shown">${marked(srcText(r), "x")}</div>` : `<p class="missing">Ingen text gick att läsa i fotot.</p>`}
+        ${u ? `<p class="hint"><mark>Gult</mark> är ställen jag var osäker på. Tryck på ett för att rätta det.</p>` : ""}
+        ${edited(r) ? `<p class="state"><span>Du har ändrat texten.</span><button data-reset>Återställ min avskrift</button></p>` : ""}`}
+        ${r.note ? `<p class="note">${esc(r.note)}</p>` : ""}
+        <div class="field"><label for="comment">Kommentar</label><textarea id="comment" rows="2" placeholder="Något som ska ändras eller läggas till">${esc(commentOf(r))}</textarea></div>
+      </div></div>
+    </div>
+    <div class="foot">${editing ? `<button class="btn" data-cancel>Avbryt</button><button class="btn primary" data-save>Spara</button>` : isDone(r)
+      ? `<button class="btn" data-undone>Inte klar</button><button class="btn primary" data-go="1" ${at >= list.length - 1 ? "data-last" : ""}>${at >= list.length - 1 ? "Till listan" : "Nästa"}</button>`
+      : `<button class="btn" data-go="1" ${at >= list.length - 1 ? "disabled" : ""}>Hoppa över</button><button class="btn go" data-done>✓ Klar${at >= list.length - 1 ? "" : ", nästa"}</button>`}</div>`;
+  if (photos.length) { showPhoto(!keep); if (keep) { const p = document.getElementById("pane"); p.scrollLeft = keep[0]; p.scrollTop = keep[1]; } }
+  root.querySelectorAll("textarea").forEach(grow);
+  keepView();
+}
+const grow = t => { const sc = t.closest(".scroll"), y = sc ? sc.scrollTop : 0; t.style.height = "auto"; t.style.height = Math.max(t.scrollHeight + 2, 48) + "px"; if (sc) sc.scrollTop = y; };
+
+// The photo: shown wider than the pane, so the handwriting is readable, and placed at the recipe's part of the page.
+let zoom = 1;
+function showPhoto(place) {
+  const p = current.photos[photoAt], [w, h] = DATA.photos[p[0]] || [3, 4];
+  const pane = document.getElementById("pane"), img = document.getElementById("img");
+  img.width = w; img.height = h; img.src = photoFile(p[0]);
+  // p is [file, top, bottom, left, right]: the recipe's part of the photo, as fractions of its height and width.
+  const pw = pane.clientWidth, ph = pane.clientHeight, top = p[1] ?? 0, bottom = p[2] ?? 1, left = p[3] ?? 0, right = p[4] ?? 1;
+  if (place) {
+    zoom = Math.min(3, Math.max(pw > 700 ? 1 : 1.3, 1 / Math.max(.2, right - left)));
+  }
+  sizePhoto();
+  if (place) {
+    const iw = img.clientWidth, rw = (right - left) * iw;
+    pane.scrollTop = Math.max(0, top * img.clientHeight - 8);
+    pane.scrollLeft = Math.max(0, rw <= pw ? left * iw - (pw - rw) / 2 : left * iw - 6);
+  }
+}
+function sizePhoto() {
+  const pane = document.getElementById("pane"), img = document.getElementById("img"); if (!pane) return;
+  const p = current.photos[photoAt], [w, h] = DATA.photos[p[0]] || [3, 4];
+  img.style.width = pane.clientWidth * zoom + "px"; img.style.height = pane.clientWidth * zoom * h / w + "px";
+}
+// Zooms around a point in the pane (cx, cy), so what is under the fingers stays there.
+function zoomTo(z, cx, cy) {
+  const pane = document.getElementById("pane"), img = document.getElementById("img"); if (!pane) return;
+  z = Math.min(6, Math.max(1, z));
+  const fx = (pane.scrollLeft + cx) / img.clientWidth, fy = (pane.scrollTop + cy) / img.clientHeight;
+  zoom = z; sizePhoto();
+  pane.scrollLeft = fx * img.clientWidth - cx; pane.scrollTop = fy * img.clientHeight - cy;
+}
+let pinch = null;
+const span = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+const mid = e => { const b = document.getElementById("pane").getBoundingClientRect(); return [(e.touches[0].clientX + e.touches[1].clientX) / 2 - b.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - b.top]; };
+root.addEventListener("touchstart", e => {
+  pinch = null;
+  if (e.touches.length !== 2 || !e.target.closest(".pane")) return;
+  const pane = document.getElementById("pane"), img = document.getElementById("img"), [cx, cy] = mid(e);
+  pinch = { d: span(e.touches), z: zoom, fx: (pane.scrollLeft + cx) / img.clientWidth, fy: (pane.scrollTop + cy) / img.clientHeight };
+}, { passive: true });
+root.addEventListener("touchcancel", () => { pinch = null; });
+root.addEventListener("touchmove", e => {
+  if (!pinch || e.touches.length !== 2) return;
+  e.preventDefault();
+  const pane = document.getElementById("pane"), img = document.getElementById("img"), [cx, cy] = mid(e);
+  zoom = Math.min(6, Math.max(1, pinch.z * span(e.touches) / pinch.d)); sizePhoto();
+  pane.scrollLeft = pinch.fx * img.clientWidth - cx; pane.scrollTop = pinch.fy * img.clientHeight - cy;
+}, { passive: false });
+root.addEventListener("touchend", e => { if (e.touches.length < 2) pinch = null; });
+["gesturestart", "gesturechange"].forEach(n => root.addEventListener(n, e => { if (e.target.closest(".pane")) e.preventDefault(); }));
+root.addEventListener("dblclick", e => {
+  const pane = e.target.closest(".pane"); if (!pane) return;
+  const b = pane.getBoundingClientRect(); zoomTo(zoom < 2 ? 2.6 : 1.35, e.clientX - b.left, e.clientY - b.top);
+});
+
+function open(id, dir) {
+  const r = RECIPES.find(x => x.id === id); if (!r) return renderList();
+  if (!current) { listPos = (document.getElementById("list") || {}).scrollTop || 0; nav = shown().includes(r) ? shown() : RECIPES.slice(); }
+  current = r; editing = false; photoAt = 0; renderRecipe();
+}
+function go(step) {
+  const next = nav[nav.indexOf(current) + step];
+  if (next) open(next.id); else renderList();
+}
+// Scrolls the text so that the character at "at" in the box is in view, also when the keyboard comes up.
+function reveal(box, at) {
+  const sc = document.getElementById("text"); let y = 0;
+  if (box.tagName === "TEXTAREA") {
+    const cs = getComputedStyle(box), d = document.createElement("div");
+    d.style.cssText = "position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box";
+    for (const k of ["width", "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth"]) d.style[k] = cs[k];
+    d.style.borderStyle = "solid";
+    d.textContent = box.value.slice(0, at); const s = document.createElement("span"); s.textContent = "."; d.appendChild(s);
+    document.body.appendChild(d); y = s.offsetTop; d.remove();
+  }
+  sc.scrollTop += box.getBoundingClientRect().top - sc.getBoundingClientRect().top + y - 40;
+}
+function startEdit(mark) {
+  const r = current; let id = "t-text", pos = null;
+  if (mark) {
+    // Finds where the tapped word sits in the plain text, to select it in its box.
+    const src = mark[0] === "t" ? srcTitle(r) : srcText(r), m = [...src.matchAll(MARK)][+mark.slice(1)];
+    if (m) { const a = plain(src.slice(0, m.index)).length; pos = [a, a + m[1].length]; id = mark[0] === "t" ? "t-title" : "t-text"; }
+  }
+  editing = true; renderRecipe();
+  const box = document.getElementById(id);
+  box.focus({ preventScroll: true });
+  if (pos) { box.setSelectionRange(pos[0], pos[1]); reveal(box, pos[0]); }
+}
+const typed = () => [document.getElementById("t-title").value.trim(), document.getElementById("t-text").value.replace(/\s+$/, "")];
+const dirty = () => { if (!editing || !current) return false; const [t, x] = typed(); return t !== titleOf(current) || x !== textOf(current).replace(/\s+$/, ""); };
+function saveEdit() {
+  const r = current, [t, x] = typed(), e = entry(r.id);
+  if (t && t !== titleOf(r)) e.title = remark(srcTitle(r), t);
+  if (x !== textOf(r).replace(/\s+$/, "")) e.text = remark(srcText(r), x);
+  if (e.title != null && plain(e.title) === plain(r.title)) delete e.title;
+  if (e.text != null && plain(e.text) === plain(r.text).replace(/\s+$/, "")) delete e.text;
+  tidy(r.id); save(); editing = false; renderRecipe();
+}
+
+function exportText() {
+  const recept = RECIPES.filter(r => edited(r) || commentOf(r)).map(r => {
+    const s = state[r.id], o = { id: r.id, nr: r.nr || "", titel: s.title != null ? s.title : plain(r.title) };
+    if (s.title != null) o.titel_var = plain(r.title);
+    if (s.text != null) o.text = s.text;
+    if (commentOf(r)) o.kommentar = commentOf(r);
+    return o;
+  });
+  return JSON.stringify({ katrins_recept: 1, klara: RECIPES.filter(isDone).map(r => r.id), kommentar: (state._ && state._.comment) || "", recept }, null, 1);
+}
+async function exportAll() {
+  const text = exportText();
+  try { await navigator.clipboard.writeText(text); toast("Kopierat. Klistra in i chatten."); }
+  catch (e) {
+    const s = document.createElement("div"); s.className = "sheet";
+    s.innerHTML = `<p>Kunde inte kopiera automatiskt. Markera allt nedan, kopiera och klistra in i chatten.</p><textarea readonly></textarea><button class="btn primary" data-close-sheet>Stäng</button>`;
+    s.querySelector("textarea").value = text; document.body.appendChild(s); s.querySelector("textarea").select();
+    s.querySelector("[data-close-sheet]").onclick = () => s.remove();
+  }
+}
+
+root.addEventListener("click", e => {
+  const t = e.target.closest("[data-open],[data-filter],[data-export],[data-list],[data-go],[data-zoom],[data-photo],[data-edit],[data-save],[data-cancel],[data-reset],[data-done],[data-undone],[data-mark]");
+  if (!t) return;
+  const d = t.dataset;
+  if ((d.open != null || "list" in d || d.go) && dirty() && !confirm("Du har ändringar som inte är sparade. Lämna utan att spara?")) return;
+  if (d.open != null) open(d.open);
+  else if (d.filter) { filter = d.filter; listPos = 0; renderList(); }
+  else if ("export" in d) exportAll();
+  else if ("list" in d) renderList();
+  else if (d.go) go(+d.go);
+  else if (d.zoom) { const p = document.getElementById("pane"); zoomTo(zoom * (d.zoom > 0 ? 1.35 : 1 / 1.35), p.clientWidth / 2, p.clientHeight / 2); }
+  else if (d.photo != null) { photoAt = +d.photo; photoKey = current.id + "/" + photoAt; root.querySelectorAll("[data-photo]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.photo === photoAt)); showPhoto(true); }
+  else if ("edit" in d) startEdit();
+  else if (d.mark != null) startEdit(d.mark);
+  else if ("save" in d) saveEdit();
+  else if ("cancel" in d) { editing = false; renderRecipe(); }
+  else if ("reset" in d) { if (confirm("Ta bort dina ändringar i det här receptet och visa min avskrift igen?")) { const s = entry(current.id); delete s.title; delete s.text; tidy(current.id); save(); renderRecipe(); } }
+  else if ("done" in d) { entry(current.id).done = true; save(); go(1); }
+  else if ("undone" in d) { delete entry(current.id).done; tidy(current.id); save(); renderRecipe(); }
+});
+root.addEventListener("input", e => {
+  const t = e.target;
+  if (t.tagName === "TEXTAREA") grow(t);
+  if (t.id === "comment" && current) { const s = entry(current.id); if (t.value.trim()) s.comment = t.value; else delete s.comment; tidy(current.id); save(); }
+  if (t.id === "general") { const s = entry("_"); if (t.value.trim()) s.comment = t.value; else delete s.comment; tidy("_"); save(); }
+});
+
+// Keeps the page inside the visible part of the screen, also with the keyboard up.
+const vv = window.visualViewport;
+function fit() { if (vv && vv.scale > 1.01) return; root.style.height = (vv ? vv.height : innerHeight) + "px"; root.style.top = (vv ? vv.offsetTop : 0) + "px"; if (current) sizePhoto(); }
+if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+addEventListener("resize", fit);
+let view = {};
+try { view = JSON.parse(localStorage.getItem(VIEW)) || {}; } catch (e) {}
+if (["alla", "kvar", "osakra", "avskurna"].includes(view.filter)) filter = view.filter;
+fit(); renderList();
+if (view.id && RECIPES.some(r => r.id === view.id)) open(view.id);
+</script>
+</body>
+</html>

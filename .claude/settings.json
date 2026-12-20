@@ -40,7 +40,20 @@
       "Bash(grep *)",
       "Bash(sed -n *)",
       "Bash(wc *)",
-      "Bash(sleep *)"
+      "Bash(sleep *)",
+      "Bash(cd /home/user/recipes*)",
+      "Bash(cd /tmp/claude-0/*)",
+      "Bash(mkdir -p /tmp/claude-0/*)",
+      "Bash(mkdir -p /home/user/recipes/*)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(awk *)",
+      "Bash(find *)",
+      "Bash(du *)",
+      "Bash(file *)"
     ],
     "deny": [
       "mcp__Notion__notion-delete-pages",
