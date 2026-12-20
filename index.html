@@ -252,7 +252,8 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .tile-feast { background: #FFC9D6; color: #4A2212; }
 .tile-kok { background: #F9E27D; color: #4A2212; display: block; text-decoration: none; }
 .tile-kok[hidden] { display: none; }
-.tile-katrin { background: #F9E27D; color: #4A2212; display: block; text-decoration: none; }
+/* Last on the start page, below "Senast" and "Nytt" (Simon's wish). */
+.tile-katrin { order: 1; margin-top: 12px; background: #F9E27D; color: #4A2212; display: block; text-decoration: none; }
 @media (orientation: landscape) { .home-tiles { flex-direction: row; } }
 /* Inner pages borrow a little color from their cover: stronger on list pages, only details in a recipe. */
 [data-section="cook"] { --accent: #C93013; --cover: #E63B1F; --on-cover: #FFE3EA; --dot: #E63B1F; }
