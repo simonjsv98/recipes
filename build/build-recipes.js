@@ -6,7 +6,7 @@ const src = __dirname;
 const repo = path.dirname(__dirname);
 const read = f => fs.readFileSync(f, "utf8").replace(/^﻿/, "");
 const all = [];
-for (let n = 1; n <= 6; n++) all.push(...JSON.parse(read(`${src}/recipes-data/batch-${n}.json`)));
+for (let n = 1; n <= 7; n++) all.push(...JSON.parse(read(`${src}/recipes-data/batch-${n}.json`)));
 const byId = {}; for (const r of all) byId[r.id] = r;
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
