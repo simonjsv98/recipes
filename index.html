@@ -789,7 +789,7 @@ function showRecipe(r){
           <p class="text">${linkify(markTimes(t))}</p>
         </li>`;}).join("")}</ol>`).join("")}
       ${otherNotes(r).length?`<p class="label block-label">Anteckningar</p>${otherNotes(r).map(n=>`${n.heading?`<p class="note-heading">${n.heading}</p>`:""}${n.lines.map(noteLine).join("")}`).join("")}`:""}
-      ${r.image?`<figure class="dish"><img src="${r.image.url}" alt="${r.title}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><figcaption>Bild: <a href="${r.image.source}" target="_blank" rel="noopener">${r.image.site} ↗</a></figcaption></figure>`:""}
+      ${r.image?`<figure class="dish"><img src="${r.image.url}" alt="${r.title}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">${r.image.site?`<figcaption>Bild: <a href="${r.image.source}" target="_blank" rel="noopener">${r.image.site} ↗</a></figcaption>`:""}</figure>`:""}
       <div class="foot">
         <a class="link" href="${r.notion}" target="_blank" rel="noopener">Redigera i Notion ↗</a>
       </div>
