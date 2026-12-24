@@ -1,5 +1,5 @@
 // PLAN: Simon's own menus and day plans. A plan is a list of recipes, own text lines and headings, in his order.
-// Saved in the browser (localStorage "plans"). Loaded before the app's own script, which reaches it through
+// Saved in the browser (localStorage "plans") and, through moln.js, in Simon's private repo. Loaded before the app's own script, which reaches it through
 // window.PLANS and works without it; everything of the app's used here is looked up when a page is drawn.
 window.PLANS = (function(){
   /* Data: [{id, name, items: [{u, k:"r", id, title} | {u, k:"t", text} | {u, k:"h", text}]}], newest plan first.
@@ -11,13 +11,17 @@ window.PLANS = (function(){
     try { const v = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(v)) memory = v.filter(p=>p && p.id && Array.isArray(p.items)); } catch(e){}
     return memory;
   }
-  function write(list){ memory = list; try { localStorage.setItem(KEY,JSON.stringify(list)); unsaved = false; } catch(e){ unsaved = true; } }
+  function store(list){ memory = list; try { localStorage.setItem(KEY,JSON.stringify(list)); unsaved = false; } catch(e){ unsaved = true; } }
+  const cloud = () => window.PLANS && PLANS.cloud; // moln.js, when it has loaded
+  function write(list){ store(list); if (cloud()) cloud().changed(); }
   const warning = () => unsaved ? `<p class="plan-note" role="alert">Kunde inte spara i webbläsaren. Ändringarna försvinner när appen stängs.</p>` : "";
   const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const get = id => read().find(p=>p.id===id);
   function change(id,fn){ const list = read(), p = list.find(x=>x.id===id); if (p){ fn(p); write(list); } return p; }
   function create(name,items = []){ const p = {id:uid(),name,items}; write([p,...read()]); return p; }
   const recipeItem = r => ({u:uid(),k:"r",id:r.id,title:r.title});
+  // A line is stored from the moment he starts writing it, so it can be empty for a while.
+  const filled = x => x.k==="r" || !!x.text.trim();
   const has = (p,id) => p.items.some(x=>x.k==="r" && x.id===id);
   // New lines go last, or last under a heading when they are added from its plus.
   function insert(p,item,under){
@@ -41,14 +45,14 @@ window.PLANS = (function(){
 
   const count = (n,one,many) => `${n} ${n===1?one:many}`;
   function summary(p){
-    const r = p.items.filter(x=>x.k==="r").length, t = p.items.filter(x=>x.k==="t").length;
+    const r = p.items.filter(x=>x.k==="r").length, t = p.items.filter(x=>x.k==="t" && filled(x)).length;
     return [r && `${r} recept`, t && count(t,"egen rad","egna rader")].filter(Boolean).join(" · ") || "Tom";
   }
   function showList(n,parent){
     const list = read();
     app.innerHTML = `${navBar(parent.title,"data-back")}
     <div class="scroll gutter"><div class="wrap">
-      <h1 class="home-title" style="padding-top:16px">PLAN</h1>
+      <div class="plan-top"><h1 class="home-title" style="padding-top:16px">PLAN</h1>${cloud()?cloud().pill():""}</div>
       ${warning()}<form class="shop-add plan-new" data-plan-create><input class="search" name="name" placeholder="Ny plan, t.ex. Julbord" aria-label="Namn på ny plan" autocomplete="off" maxlength="80" enterkeyhint="done"><button class="chip" type="submit">Skapa</button></form>
       ${list.length ? `<ul class="recipes">${list.map(p=>`<li><button class="node-row" data-plan-open="${p.id}"><span class="link-text"><span>${esc(p.name)}</span><span class="row-meta">${summary(p)}</span></span><span class="mark">›</span></button></li>`).join("")}</ul>`
         : `<p class="no-hits">Samla recept och egna rader till en meny eller en dag. Skriv ett namn och tryck på Skapa.</p>`}
@@ -61,12 +65,13 @@ window.PLANS = (function(){
   const X = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
   const PLUS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
   const GRIP = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>`;
-  const label = x => x.k==="r" ? ((RECIPES.find(r=>r.id===x.id)||{}).title || x.title) : esc(x.text);
+  const label = x => x.k==="r" ? ((RECIPES.find(r=>r.id===x.id)||{}).title || esc(plainTitle(x.title))) : esc(x.text);
+  const plainTitle = t => t.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&amp;/g,"&"); // recipe titles are stored as HTML
   function nameHtml(x){
     if (x.k==="h") return `<button class="plan-h" data-plan-edit="${x.u}">${esc(x.text)}</button>`;
     if (x.k==="t") return `<button class="plan-t" data-plan-edit="${x.u}"><span class="row-name"><span class="row-icon row-emoji plan-dot" aria-hidden="true"></span><span>${esc(x.text)}</span></span></button>`;
     const r = RECIPES.find(r=>r.id===x.id);
-    if (!r) return `<div class="plan-gone"><span class="row-name">${emoji("")}<span>${x.title}</span></span></div>`; // the recipe has left the app
+    if (!r) return `<div class="plan-gone"><span class="row-name">${emoji("")}<span>${esc(plainTitle(x.title))}</span></span></div>`; // the recipe has left the app
     let f = 1; try { f = JSON.parse(localStorage.getItem("factor:"+r.id)) || 1; } catch(e){}
     const meta = [metaFor(r), f!==1 && `${String(f).replace(".",",")}x`].filter(Boolean).join(" · ");
     const name = `<span class="row-name">${emoji(r.icon)}<span class="link-text"><span>${r.title}</span>${meta?`<span class="row-meta">${meta}</span>`:""}</span></span>`;
@@ -78,15 +83,13 @@ window.PLANS = (function(){
   }
   function showPlan(n,parent){
     live = null;
-    // A line left empty (a reload in the middle of writing) is dropped.
-    if ((get(n.planId)||{items:[]}).items.some(x=>x.k!=="r" && !x.text.trim())) change(n.planId,p => { p.items = p.items.filter(x=>x.k==="r" || x.text.trim()); });
     const p = get(n.planId);
     if (!p){ trail = trail.slice(0,-1); return showNode(); }
     app.innerHTML = `${navBar(parent.title,"data-back")}
     <div class="scroll gutter"><div class="wrap">
       ${arranging ? `<textarea class="home-title plan-name" data-plan-name data-before="${esc(p.name)}" rows="1" aria-label="Planens namn" autocomplete="off" maxlength="80" enterkeyhint="done">${esc(p.name)}</textarea>` : `<h1 class="home-title plan-title">${esc(p.name)}</h1>`}
-      <div class="plan-bar"><span class="row-meta" id="plan-sum">${summary(p)}</span><button class="chip ${arranging?"on":""}" data-plan-arrange>${arranging?"Klar":"Ändra"}</button></div>
-      ${warning()}<ul class="recipes plan-rows ${arranging?"arranging":""}">${p.items.map(itemHtml).join("")}</ul>
+      <div class="plan-bar"><span class="row-meta" id="plan-sum">${summary(p)}</span>${cloud()?cloud().pill():""}<button class="chip ${arranging?"on":""}" data-plan-arrange>${arranging?"Klar":"Ändra"}</button></div>
+      ${warning()}<ul class="recipes plan-rows ${arranging?"arranging":""}">${p.items.filter(filled).map(itemHtml).join("")}</ul>
       ${arranging ? `<button class="link plan-delete" data-plan-delete>${confirmDelete?"Tryck igen för att ta bort hela planen":"Ta bort planen"}</button>` : `<div class="plan-actions">
         <button class="ing-btn" data-plan-add="">Lägg till recept</button>
         <div class="factor-row"><button class="chip" data-plan-line="t">Egen rad</button><button class="chip" data-plan-line="h">Rubrik</button></div>
@@ -103,7 +106,7 @@ window.PLANS = (function(){
 
   /* Writing: a tapped text line or heading turns into a field in place. Every letter is saved; leaving the field
      only draws the line again, so a page change in the middle of writing is harmless. */
-  let live = null; // {plan, u, el, fresh}
+  let live = null; // {plan, u, k, el, fresh, last}: last is the line's text as this field last read or stored it
   function edit(u,fresh){
     finish();
     const plan = current(), x = (get(plan)||{items:[]}).items.find(i=>i.u===u), old = app.querySelector(`[data-plan-edit="${u}"]`);
@@ -115,7 +118,7 @@ window.PLANS = (function(){
     el.placeholder = x.k==="h" ? "Rubrik, t.ex. Varmt" : "T.ex. Sill och knäckebröd";
     el.setAttribute("aria-label",x.k==="h"?"Rubrik":"Egen rad");
     el.enterKeyHint = fresh && x.k==="t" ? "next" : "done";
-    live = {plan,u,el,fresh};
+    live = {plan,u,k:x.k,el,fresh,last:x.text};
     old.replaceWith(el);
     grow(el);
     el.focus();
@@ -123,10 +126,12 @@ window.PLANS = (function(){
   }
   function finish(){
     if (!live) return;
-    const {plan,u,el} = live, li = el.closest(".plan-item");
+    const {plan,u,el,last} = live, li = el.closest(".plan-item");
     live = null;
-    const text = el.value.replace(/\s+/g," ").trim();
-    const p = change(plan,p => { if (text) p.items.forEach(x => { if (x.u===u) x.text = text; }); else p.items = p.items.filter(x=>x.u!==u); });
+    let p = get(plan);
+    const stored = p && p.items.find(x=>x.u===u), text = el.value.replace(/\s+/g," ").trim();
+    // A newer text from another device or window is left alone.
+    if (stored && stored.text===last && (text!==last || !text)) p = change(plan,p => { if (text) p.items.find(x=>x.u===u).text = text; else p.items = p.items.filter(x=>x.u!==u); });
     const x = p && p.items.find(i=>i.u===u);
     if (li && !x) li.remove();
     else if (li){
@@ -136,6 +141,18 @@ window.PLANS = (function(){
       el.replaceWith(fresh.querySelector("[data-plan-edit]"));
     }
     refreshSummary();
+  }
+  function typed(){
+    const {plan,u,k,el} = live;
+    live.last = el.value;
+    change(plan,p => {
+      const x = p.items.find(x=>x.u===u);
+      if (x) x.text = el.value;
+      else if (el.value.trim()){ // removed elsewhere meanwhile, but he is still writing: it comes back after the line above
+        const above = el.closest(".plan-item").previousElementSibling, at = above ? p.items.findIndex(x=>x.u===above.dataset.u) : -1;
+        p.items.splice(at+1,0,{u,k,text:el.value});
+      }
+    });
   }
   function addLine(k){
     finish();
@@ -192,7 +209,9 @@ window.PLANS = (function(){
     if (shop) shop.insertAdjacentHTML("afterend",html); else if (foot) foot.insertAdjacentHTML("beforebegin",`<div class="plan-alone">${html}</div>`);
   }
 
-  function openPlan(id){ arranging = confirmDelete = false; saveScroll(); trail = [...trail,node(id)]; transition("f",showNode); }
+  function openPlan(id){ arranging = confirmDelete = false; saveScroll();
+    if (!get(id).items.every(filled)) change(id,p => { p.items = p.items.filter(filled); });
+    trail = [...trail,node(id)]; transition("f",showNode); }
   // While a line is written, a button on the page must not take the focus from it: the list could jump under the finger
   // and the tap be lost. The click closes the field instead.
   document.addEventListener("mousedown", e => { if (live && e.target.closest("#app button")) e.preventDefault(); });
@@ -242,7 +261,7 @@ window.PLANS = (function(){
   });
   document.addEventListener("input", e => {
     if (e.target.id==="plan-search") renderPicker();
-    else if (live && e.target===live.el){ change(live.plan,p => p.items.forEach(x => { if (x.u===live.u) x.text = e.target.value; })); grow(live.el); }
+    else if (live && e.target===live.el){ typed(); grow(live.el); }
     else if (e.target.matches("[data-plan-name]")){ change(current(),p => { p.name = e.target.value.replace(/\s+/g," ").trim() || e.target.dataset.before; }); grow(e.target); }
   });
   document.addEventListener("focusout", e => { if (live && e.target===live.el) finish(); });
@@ -268,7 +287,8 @@ window.PLANS = (function(){
      since a moved element would lose the finger. Near the top or bottom edge the page scrolls along. */
   function saveOrder(){
     const order = [...app.querySelectorAll(".plan-item")].map(li=>li.dataset.u);
-    change(current(),p => p.items.sort((a,b)=>order.indexOf(a.u)-order.indexOf(b.u)));
+    // A line that came from the cloud but is not drawn yet keeps its place.
+    change(current(),p => { const moved = order.map(u=>p.items.find(x=>x.u===u)).filter(Boolean); p.items = p.items.map(x=>order.includes(x.u) ? moved.shift() : x); });
   }
   document.addEventListener("pointerdown", e => {
     const grip = e.target.closest(".plan-grip");
@@ -306,9 +326,41 @@ window.PLANS = (function(){
     frame = requestAnimationFrame(tick);
   });
 
+  /* New plans from the cloud or another window: draw the page again, but not under his finger, while the page moves or
+     while he writes. Then it waits; the data is already right. */
+  let waiting = null, fingers = 0, mouse = false, lastTouch = 0, lastScroll = 0;
+  ["touchstart","touchmove","touchend","touchcancel"].forEach(t=>addEventListener(t,e=>{ fingers = e.touches.length; lastTouch = Date.now(); },{capture:true,passive:true}));
+  ["pointerdown","pointermove","pointerup"].forEach(t=>addEventListener(t,e=>{ if (e.pointerType==="mouse"){ if (mouse && !e.buttons) lastTouch = Date.now(); mouse = e.buttons>0; } },{capture:true,passive:true}));
+  addEventListener("scroll",()=>{ lastScroll = Date.now(); },{capture:true,passive:true});
+  function busy(){
+    const now = Date.now(), a = document.activeElement;
+    return mouse || now-lastTouch<(fingers ? 4000 : 400) || now-lastScroll<250 || swipeTop || swipeBusy || live || app.querySelector(".dragging") || (a && a.matches(".plan-name,.plan-new input"));
+  }
+  function refresh(){
+    if (typeof trail==="undefined") return; // the app is not drawn yet
+    if (live){ // the field shows the line's newest text, so the next letter does not bring the old one back
+      const p = get(live.plan), x = p && p.items.find(x=>x.u===live.u);
+      if (x && x.text!==live.last){ live.el.value = live.last = x.text; grow(live.el); }
+    }
+    clearTimeout(waiting); waiting = null;
+    if (busy()){ waiting = setTimeout(refresh,300); return; }
+    const n = trail[trail.length-1], label = app.querySelector(".tile-plan .tile-count"), put = document.getElementById("plan-put");
+    if (label) label.textContent = tileText();
+    if (put && recipe) put.innerHTML = planRows(recipe.id);
+    if (!panel.hidden && !get(target.plan)) closePicker();
+    if (!panel.hidden){ const box = panel.querySelector(".scroll"), y = box.scrollTop; renderPicker(); box.scrollTop = y; }
+    else if (!recipe && n.render){
+      const name = (app.querySelector(".plan-new input")||{}).value;
+      redraw();
+      const field = app.querySelector(".plan-new input"); if (field && name) field.value = name;
+    }
+  }
+  addEventListener("storage",e=>{ if (e.key===KEY || e.key===null) refresh(); });
+
   // The tile on the start page: a menu card in BAKE brown on yellow.
   const ART = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><g transform="rotate(9 1100 1000)"><rect x="620" y="420" width="960" height="1290" rx="130" fill="#4A2212"/><g fill="#F9E27D"><rect x="960" y="712" width="430" height="70" rx="35"/><rect x="960" y="1002" width="330" height="70" rx="35"/><rect x="960" y="1292" width="390" height="70" rx="35"/></g><g fill="#FFC9D6"><circle cx="825" cy="747" r="66"/><circle cx="825" cy="1037" r="66"/><circle cx="825" cy="1327" r="66"/></g></g></svg>`;
-  const tile = () => { const n = read().length; return `<button class="tile tile-plan" data-plan-root>${ART}<span class="tile-label"><span class="tile-name">PLAN</span><span class="tile-count">${n ? count(n,"plan","planer") : "Menyer och dagar"}</span></span></button>`; };
+  const tileText = () => { const n = read().length; return n ? count(n,"plan","planer") : "Menyer och dagar"; };
+  const tile = () => `<button class="tile tile-plan" data-plan-root>${ART}<span class="tile-label"><span class="tile-name">PLAN</span><span class="tile-count">${tileText()}</span></span></button>`;
 
   const style = document.createElement("style");
   style.textContent = `
@@ -319,7 +371,8 @@ window.PLANS = (function(){
     .plan-name { display: block; width: 100%; resize: none; overflow: hidden; padding: 16px 0 4px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--accent); outline: none; }
     .plan-name:focus { border-color: var(--accent); }
     .plan-bar { position: sticky; top: 0; z-index: 4; background: var(--bg); padding-block: 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-    .plan-bar .row-meta { margin: 0; font-size: .95rem; }
+    .plan-top { display: flex; align-items: baseline; justify-content: space-between; }
+    .plan-bar .row-meta { flex: 1; min-width: 0; margin: 0; font-size: .95rem; }
     .plan-item { display: flex; align-items: center; border-top: 1px solid var(--line); background: var(--bg); }
     .plan-item:last-child { border-bottom: 1px solid var(--line); }
     .plan-rows .plan-item:last-child > * { border-bottom: 0; }
@@ -351,5 +404,5 @@ window.PLANS = (function(){
     #sheet .plan-new { margin-block: 20px 8px; }
   `;
   document.head.appendChild(style);
-  return { tile, child, recipeButton };
+  return { tile, child, recipeButton, store: { read, replace(list){ store(list); refresh(); } } };
 })();
