@@ -357,8 +357,8 @@ window.PLANS = (function(){
   }
   addEventListener("storage",e=>{ if (e.key===KEY || e.key===null) refresh(); });
 
-  // The tile on the start page: a menu card in BAKE brown on yellow.
-  const ART = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><g transform="rotate(9 1100 1000)"><rect x="620" y="420" width="960" height="1290" rx="130" fill="#4A2212"/><g fill="#F9E27D"><rect x="960" y="712" width="430" height="70" rx="35"/><rect x="960" y="1002" width="330" height="70" rx="35"/><rect x="960" y="1292" width="390" height="70" rx="35"/></g><g fill="#FFC9D6"><circle cx="825" cy="747" r="66"/><circle cx="825" cy="1037" r="66"/><circle cx="825" cy="1327" r="66"/></g></g></svg>`;
+  // The tile on the start page: three soft stones in balance, like the dishes of a menu.
+  const ART = `<svg viewBox="0 0 2048 2048" aria-hidden="true"><path fill="#4A2212" d="M405 1450C390 1270 560 1150 830 1130C1130 1108 1480 1150 1610 1290C1700 1395 1655 1560 1480 1625C1250 1705 790 1712 570 1640C460 1602 412 1545 405 1450Z"/><path fill="#FFC9D6" d="M520 985C480 850 610 740 800 712C1010 682 1240 735 1290 860C1332 975 1220 1062 1030 1085C820 1110 565 1110 520 985Z"/><path fill="#E63B1F" d="M930 520C925 400 1040 325 1180 335C1320 345 1412 430 1395 535C1378 640 1275 690 1155 680C1030 670 935 625 930 520Z"/></svg>`;
   const tileText = () => { const n = read().length; return n ? count(n,"plan","planer") : "Menyer och dagar"; };
   const tile = () => `<button class="tile tile-plan" data-plan-root>${ART}<span class="tile-label"><span class="tile-name">PLAN</span><span class="tile-count">${tileText()}</span></span></button>`;
 
