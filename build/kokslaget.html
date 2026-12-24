@@ -247,7 +247,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .tile-bake { background: #4A2212; color: #F9E27D; }
 .tile-feast { background: #FFC9D6; color: #4A2212; }
 /* Last on the start page, below "Senast" and "Nytt" (Simon's wish). */
-.tile-tilda { order: 2; margin-top: 12px; background: #A9C29A; color: #4A2212; }
+.tile-tilda { order: 2; margin-top: 12px; background: #24493B; color: #FFC9D6; }
 .tile-kok { background: #F9E27D; color: #4A2212; display: block; text-decoration: none; }
 .tile-kok[hidden] { display: none; }
 @media (orientation: landscape) { .home-tiles { flex-direction: row; } }
@@ -255,6 +255,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 [data-section="cook"] { --accent: #C93013; --cover: #E63B1F; --on-cover: #FFE3EA; --dot: #E63B1F; }
 [data-section="bake"] { --accent: #4A2212; --cover: #4A2212; --on-cover: #F9E27D; --dot: #F2C94C; }
 [data-section="feast"] { --accent: #4A2212; --cover: #FFC9D6; --on-cover: #4A2212; --dot: #F7A8BC; }
+[data-section="tilda"] { --accent: #24493B; --cover: #24493B; --on-cover: #FFC9D6; --dot: #F7A8BC; }
 [data-section] .home-title::after { content: ""; display: inline-block; width: .42em; height: .42em; margin-left: .3em; border-radius: 50%; background: var(--dot); vertical-align: .08em; }
 [data-section] .home-title, [data-section] .section-label, [data-section] .recipes .mark, [data-section] .block-label { color: var(--accent); }
 [data-section] .ing-btn { background: var(--cover); color: var(--on-cover); }
@@ -563,7 +564,7 @@ const rowHtml = (row,s,i,sectionName) => {
 let trail = [TREE];
 // Marks which cover the current page belongs to, for its accent colors.
 function setSection(path){
-  const name = path && path[1] ? path[1].title.toLowerCase() : "";
+  const name = path && path[1] ? path[1].tile || path[1].title.toLowerCase() : "";
   [app,sheet].forEach(el => { if (name) el.dataset.section = name; else delete el.dataset.section; });
 }
 function showNode(){
@@ -752,7 +753,7 @@ const ILLUSTRATIONS = [
   '<svg viewBox="0 0 2048 2048" aria-hidden="true"><path fill="#FFC9D6" d="M470 1330C410 1090 560 800 860 745C1110 700 1390 830 1450 1090C1500 1310 1400 1560 1170 1680C960 1790 680 1730 570 1580C520 1510 490 1420 470 1330Z"/><path fill="#FFC9D6" d="M1290 560C1270 450 1360 350 1480 355C1590 360 1650 460 1620 565C1595 660 1500 705 1410 680C1345 660 1302 620 1290 560Z"/><path fill="#FFC9D6" d="M1065 440C1060 385 1105 345 1155 352C1205 360 1225 410 1208 455C1190 495 1140 510 1105 492C1082 480 1068 465 1065 440Z"/></svg>',
   '<svg viewBox="0 0 2048 2048" aria-hidden="true"><path fill="#F9E27D" d="M400 1370C350 1130 470 850 720 730C960 615 1300 640 1490 800C1660 945 1720 1170 1650 1370C1615 1470 1510 1510 1400 1500C1150 1480 900 1490 650 1510C520 1520 425 1480 400 1370Z"/><path fill="#4A2212" d="M690 1150C690 1020 760 900 860 810C885 790 915 815 900 845C850 940 800 1040 775 1150C765 1195 695 1195 690 1150Z"/><path fill="#4A2212" d="M960 1180C965 1030 1035 880 1150 780C1178 758 1208 785 1192 818C1130 925 1075 1040 1050 1180C1040 1228 962 1228 960 1180Z"/><path fill="#4A2212" d="M1245 1150C1255 1040 1315 940 1395 870C1420 850 1448 872 1435 900C1392 985 1355 1065 1332 1150C1322 1195 1250 1195 1245 1150Z"/></svg>',
   '<svg viewBox="0 0 2048 2048" aria-hidden="true"><g transform="translate(-380 -358) scale(1.3)"><path fill="#4A2212" d="M1260 590C1000 600 760 790 740 1060C720 1330 930 1520 1190 1500C1300 1492 1390 1450 1450 1390C1230 1400 1040 1260 1010 1050C985 860 1080 680 1260 590Z"/></g></svg>',
-  '<svg viewBox="0 0 2048 2048" aria-hidden="true"><path fill="#E63B1F" d="M1024 1640C880 1530 560 1300 500 1040C455 845 575 660 760 650C880 644 970 715 1024 810C1078 715 1168 644 1288 650C1473 660 1593 845 1548 1040C1488 1300 1168 1530 1024 1640Z"/><path fill="#FFE3EA" d="M700 900C690 820 740 760 810 760C840 760 850 790 830 810C790 840 760 880 750 930C740 970 705 960 700 900Z"/></svg>'
+  '<svg viewBox="0 0 2048 2048" aria-hidden="true"><g transform="translate(160 -70) scale(.87)"><g fill="#FFC9D6"><path transform="translate(1024 1010) rotate(-4) scale(1.0 1.06)" d="M-20 -165C-230 -265 -290 -500 -150 -640C-30 -745 190 -690 235 -510C270 -365 160 -190 -20 -165Z"/><path transform="translate(1024 1010) rotate(70) scale(1.06 0.94)" d="M-20 -165C-230 -265 -290 -500 -150 -640C-30 -745 190 -690 235 -510C270 -365 160 -190 -20 -165Z"/><path transform="translate(1024 1010) rotate(141) scale(0.98 1.0)" d="M-20 -165C-230 -265 -290 -500 -150 -640C-30 -745 190 -690 235 -510C270 -365 160 -190 -20 -165Z"/><path transform="translate(1024 1010) rotate(214) scale(1.04 0.92)" d="M-20 -165C-230 -265 -290 -500 -150 -640C-30 -745 190 -690 235 -510C270 -365 160 -190 -20 -165Z"/><path transform="translate(1024 1010) rotate(286) scale(1.02 1.0)" d="M-20 -165C-230 -265 -290 -500 -150 -640C-30 -745 190 -690 235 -510C270 -365 160 -190 -20 -165Z"/></g><path fill="#E63B1F" d="M856 1030C842 905 925 830 1040 834C1155 838 1222 920 1208 1030C1194 1135 1115 1192 1020 1186C930 1180 866 1125 856 1030Z"/></g></svg>'
 ];
 function showStart(){
   const rows = TREE.sections[0].rows;
