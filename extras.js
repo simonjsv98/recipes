@@ -287,6 +287,7 @@
       label.insertAdjacentHTML("beforebegin",factorHtml(recipe.id));
       groups[groups.length-1].insertAdjacentHTML("afterend",`<button class="chip shop-btn" data-shop-add>Lägg i inköpslista</button>`);
     }
+    if (window.PLANS) PLANS.recipeButton();
     markText(page);
     addStepIngredients(recipe);
     markNames(page);

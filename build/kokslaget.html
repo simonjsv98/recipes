@@ -273,6 +273,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
   <div class="scroll gutter" id="panel-scroll"><div class="wrap" id="panel-hits"></div></div>
 </div>
 
+<script src="plan.js"></script>
 <script>
 // Texts are copied unchanged from Notion. `use` is left over from the earlier per-step layout and isn't displayed.
 const RECIPES = [
@@ -569,6 +570,7 @@ function showNode(){
   setSection(trail);
   const node = trail[trail.length-1], parent = trail[trail.length-2];
   if (!parent) return showStart();
+  if (node.render) return node.render(node,parent); // PLAN, in plan.js
   app.innerHTML = `${parent?navBar(parent.title,"data-back"):""}
   <div class="scroll gutter"><div class="wrap">
     <h1 class="home-title" ${parent?'style="padding-top:16px"':""}>${node.title}</h1>
@@ -764,6 +766,7 @@ function showStart(){
     <div class="scroll gutter home-scroll"><div class="home-tiles">
       ${rows.map((row,i)=>`<button class="tile tile-${row.tile || row.title.toLowerCase()}" data-node="0.${i}">${ILLUSTRATIONS[i]}<span class="tile-label"><span class="tile-name">${row.title}</span><span class="tile-count">${countRecipes(row)} recept</span></span></button>`).join("")}
       <a class="tile tile-kok" href="kok/" hidden>${KITCHEN_ART}<span class="tile-label"><span class="tile-name">KÖKET</span><span class="tile-count">Planera förvaringen</span></span></a>
+      ${window.PLANS ? PLANS.tile() : ""}
     </div></div>`;
 }
 function findTrail(node,id,path=[node]){
@@ -1117,7 +1120,7 @@ function savePlace(){
   saveScroll();
   const el = app.querySelector(".scroll");
   try { sessionStorage.setItem("updatePlace",JSON.stringify({
-    trail: trail.slice(1).map(n=>n.title), scrolls: trail.map(n=>n.scrollPos||0),
+    trail: trail.slice(1).map(n=>n.key||n.title), scrolls: trail.map(n=>n.scrollPos||0),
     recipe: recipe && recipe.id, from: cameFrom.map(r=>r.id), y: el ? el.scrollTop : 0,
     open: [...app.querySelectorAll(".step.open")].map(x=>+x.dataset.step)
   })); } catch(e){}
@@ -1129,7 +1132,7 @@ function restorePlace(p){
   trail = [TREE];
   TREE.scrollPos = p.scrolls[0];
   for (const [i,title] of p.trail.entries()){
-    const next = trail[i].sections.flatMap(s=>s.rows).find(row=>!Array.isArray(row) && row.title===title);
+    const next = (trail[i].sections||[]).flatMap(s=>s.rows).find(row=>!Array.isArray(row) && row.title===title) || (window.PLANS && PLANS.child(trail[i],title));
     if (!next) break;
     next.scrollPos = p.scrolls[i+1];
     trail.push(next);
@@ -1237,7 +1240,7 @@ function finishSwipe(commit, dx){
 let swipeBusy = false;
 document.addEventListener("touchstart", e => {
   swipe = null;
-  if (swipeBusy || e.touches.length!==1 || !sheet.hidden || !panel.hidden || !pdfview.hidden || !canGoBack() || e.target.closest(".scrub")) return;
+  if (swipeBusy || e.touches.length!==1 || !sheet.hidden || !panel.hidden || !pdfview.hidden || !canGoBack() || e.target.closest(".scrub, .plan-grip")) return;
   const t = e.touches[0];
   swipe = { x:t.clientX, y:t.clientY, dx:0, active:false, lastX:t.clientX, lastTime:Date.now(), speed:0 };
 }, {passive:true});
