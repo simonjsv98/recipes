@@ -7,7 +7,7 @@
     ["Vikt",[["1 oz","28 g"],["4 oz, ¼ lb","113 g"],["8 oz, ½ lb","227 g"],["1 lb","454 g"],["1 stick smör","113 g"]]],
     ["Svenska mått",[["1 krm","1 ml"],["1 tsk","5 ml"],["1 msk","15 ml, 3 tsk"],["1 dl","100 ml"],["1 kkp","150 ml"]]]
   ];
-  // Core temperatures from Swedish sources. The last field of each row names its sources (not shown):
+  // Core temperatures from Swedish and European sources. The last field of each row names its sources (not shown):
   // lvs  livsmedelsverket.se/livsmedel-och-innehall/bakterier-virus-parasiter-och-mogelsvampar1/bakterier/salmonella
   // svk  svensktkott.se/wp-content/uploads/2020/03/SVK-1151-kottskolan-not-2024.pdf
   // koket  koket.se/vilken-temperatur-ska-kottet-ha, koket.se/sa-lyckas-du-med-laxen
@@ -17,6 +17,8 @@
   // hank  hankstruebbq.com/se/inner-temperatur
   // svkoket  sousvidekoket.se/flaskkarre-sous-vide
   // gards  gardssallskapet.se/kottguiden/tillaga/innertemperaturer
+  // grillfuerst  grillfuerst.de/magazin/kerntemperatur/schweinefleisch/spareribs
+  // weber  weber.com/SE/sv/grillrecept/pork/ribs/weber-2244647.html (84–86 °C; landley says 70–80, which is safe but not tender)
   const CORE = [
     ["kyckling",[
       ["Bröstfilé, utan ben","70 °C","Saftig och säker","koket landley hank lvs"],
@@ -40,7 +42,7 @@
       ["Kotlett, med ben","60–66 °C","Mät i mitten, inte mot benet","landley hank"],
       ["Fläskkarré, stek","65–70 °C","Saftig, traditionellt 75–85","landley smakora koket"],
       ["Fläskkarré, sous vide","62 °C","2 timmar för skivor upp till 3 cm","svkoket"],
-      ["Revben, med ben","70–80 °C","Low and slow: lyft dem, är de klara spricker ytan","landley hank"],
+      ["Revben, med ben","85–90 °C","Köttet släpper lätt från benet","grillfuerst weber"],
       ["Pulled pork, bog eller karré","90–95 °C","Low and slow tills det går att dra isär","hank"],
       ["Fläskfärs och korv","70–72 °C","Genomstekt","lvs smakora landley"]
     ]],
