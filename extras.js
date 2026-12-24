@@ -23,12 +23,101 @@
       else if (n) v = n/d;
       else v = parseFloat(m.replace(",","."));
       return fmt(v*f);
-    });
+    }).replace(/(?<!\p{L})(?:en påse|två nävar)/u,m=>scaleWord(m,f));
   }
   const getFactor = id => store2.get("factor:"+id,1);
+
+  /* Amounts inside the text: "(5 dl)", "8 portioner", "Häll i 50 ml vatten". quantities() finds them, and only
+     the number is replaced when the factor changes. Times, temperatures, sizes in cm, percentages and
+     amounts per something ("3,75 dl per portion", "en kastrull på minst 1 L") stay as they are. */
+  const N = "\\d+(?:[.,]\\d+)?", RANGE = `${N}(?:\\s?[–-]\\s?${N})?`, END = "(?![\\p{L}\\d]|-\\p{L})";
+  const MEASURE = "(?:kg|hg|gram|g|ml|cl|dl|liter|l|L|matskedar|msk|tsk|krm|cups?|tbsp|tsp|oz|lb|sticks?|rk)";
+  const COUNT = {
+    intro: "(?:st|(?:rejäla )?bitar|muffins|kakor|kouign amann|croissanter|lår|till middagen|över)",
+    name: "(?:st|pers|burk|large|(?:stora?|stort|små|liten|litet|hel)(?: \\p{L}+)?|(?:grönsaksbuljong)?tärning(?:ar)?|äggul(?:a|or)|äggvit(?:a|or)|blad|kryddnejlikor|salladslökar|vaniljstänger|stjärnanis|kanelstång|solovitlök|isbergssallad|Morteau|lime|citron)",
+    step: "(?:st|biffar|stora köttbullar|frallor|(?:lika stora )?bitar|bambuspett|degremsor|fina skivor citron|portionsformar|port\\. formar|hackad lök|krossade|eller 12 delar|delar, (?:rulla|beroende))",
+    note: "(?:ägg|finrivna vitlöksklyftor|citroner|apelsin|smorda)"
+  };
+  const PEOPLE = "(?:portion(?:er)?|person(?:er)?|baguetter|skålar|tallrikar|delar(?=, forma avlånga))";
+  // Amounts written as words, and how the noun reads when the number becomes 1 or more than 1.
+  const WORDED = "en påse|ett paket|en dl|en limehalva|ett(?= pajskal i)|en halv(?= medelstor)";
+  const WORDS = ["","en","två","tre","fyra","fem","sex","sju","åtta","nio","tio","elva","tolv"];
+  const reFor = {};
+  for (const k in COUNT) reFor[k] = new RegExp(`(?<![\\p{L}\\d.,×]|\\d ?[–-] ?|× )(?:(?<m>${RANGE})(?=\\s?${MEASURE}${END})|(?<p>(?:${RANGE}|${WORDS.slice(2).join("|")}) ${PEOPLE})${END}|(?<c>${RANGE})(?= ${COUNT[k]}${END})${k==="intro"?`|(?<=Serverar )(?<y>${RANGE})`:""}|(?<w>${WORDED})(?!\\p{L}))`,"giu");
+  const PER = /^[^.;:()]{0,30}?(?<!\p{L})(?:per (?!degklump)|styck|vardera|i varje|var(?!\p{L}))/u;
+  const FIXED = /(?:(?<!\p{L})[àá](?: ca)?|helst|form(?:en)? på(?: ca)?|formar \(ca|ugnsform med ca(?: \d+ g \()?|sifon på|Whip|paket|på cirka|bladen väger|finvåg \(|tog|blev)\s*$/iu;
+  // Sentences that tell about the source or an earlier time, not about this batch.
+  const ABOUT = /original(?!et: använd)|nedskalad|bokens|omräknat|ingredienslista har|Pajvikter|Axenhorn|välj |uppskattade|Körde /i;
+  function quantities(text,kind){
+    const out = [];
+    for (const m of text.matchAll(reFor[kind])) {
+      const s = m.index, before = text.slice(0,s), rest = text.slice(s+m[0].length);
+      const sentence = (before.match(/(?:^|[.!?]\s)((?:(?![.!?]\s).)*)$/s)||["",""])[1] + m[0] + rest.split(/[.!?](?:\s|$)/)[0];
+      if (FIXED.test(before) || (/minst $/.test(before) && /^\s?l/i.test(rest)) || PER.test(rest) || ABOUT.test(sentence)) continue;
+      out.push({s,e:s+m[0].length,count:!m.groups.m});
+    }
+    return out;
+  }
+  // Counts are rounded to something you can count: 75 st becomes 38, not 37,5, and 3 st becomes 1,5.
+  const round = v => v>=5 ? Math.round(v) : v>=1 ? Math.round(v*2)/2 : Math.max(.25,Math.round(v*4)/4);
+  const WORDED_ALL = /^(?:en påse|ett paket|en dl|en limehalva|ett|en halv)$/i;
+  // "en påse" becomes "0,5 påse" or "2 påsar".
+  function scaleWord(text,f){
+    const [,w,noun] = text.match(/^(en halv|en|ett|två)(.*)$/i), v = ({"en halv":.5,"två":2})[w.toLowerCase()]||1, n = round(v*f);
+    return fmt(n)+(n>1 ? noun.replace("påse","påsar").replace("limehalva","limehalvor") : noun.replace("nävar","näve"));
+  }
+  function scaleQty(text,f,count){
+    if (f===1) return text;
+    if (!count) return scaleAmount(text,f);
+    if (WORDED_ALL.test(text)) return scaleWord(text,f);
+    const word = WORDS.indexOf(text.split(" ")[0].toLowerCase());
+    let last = 0, first = null, out;
+    if (word>0) {
+      last = Math.max(1,Math.round(word*f));
+      const w = WORDS[last]||String(last);
+      out = text.replace(/^\S+/,/^\p{Lu}/u.test(text) ? w[0].toUpperCase()+w.slice(1) : w);
+    } else {
+      out = text.replace(new RegExp(N,"g"),m => { last = round(parseFloat(m.replace(",","."))*f); first ??= last; return fmt(last); });
+      if (first===last) out = out.replace(/^(\S+?)\s?[–-]\s?\1(?=\s|$)/,"$1");
+    }
+    return last<=1 ? out.replace(/(portion|person)er$/,"$1").replace(/(skål|tallrik)ar$/,"$1").replace(/baguetter$/,"baguette").replace(/delar$/,"del") : out;
+  }
+  function scaleText(text,f,kind){
+    let out = "", at = 0;
+    if (f!==1) quantities(text,kind).forEach(q => { out += text.slice(at,q.s)+scaleQty(text.slice(q.s,q.e),f,q.count); at = q.e; });
+    return out+text.slice(at);
+  }
+  // Wraps the amounts in an element in spans that applyScale fills in.
+  function markQuantities(el,kind){
+    const walker = document.createTreeWalker(el,NodeFilter.SHOW_TEXT), nodes = [];
+    let at = 0;
+    while (walker.nextNode()){ const n = walker.currentNode; nodes.push({n,s:at,e:at+=n.nodeValue.length}); }
+    quantities(el.textContent,kind).reverse().forEach(q => {
+      const t = nodes.find(x=>x.s<=q.s && q.e<=x.e);
+      if (!t || t.n.parentNode.closest(".recipe-link")) return;
+      const num = t.n.splitText(q.s-t.s), span = document.createElement("span");
+      num.splitText(q.e-q.s);
+      span.className = "qty"; span.dataset.o = num.nodeValue;
+      if (q.count) span.dataset.count = "";
+      num.replaceWith(span); span.appendChild(num);
+    });
+  }
+  const markNames = root => root.querySelectorAll(".ing > span:not(.amt)").forEach(el=>markQuantities(el,"name"));
+  function markText(page){
+    page.querySelectorAll(".intro").forEach(el=>markQuantities(el,"intro"));
+    page.querySelectorAll(".group > .label").forEach(el=>markQuantities(el,"name"));
+    page.querySelectorAll(".step > .text").forEach(el=>markQuantities(el,"step"));
+    // "Bara 2 kouign amann" and the like describe a batch of their own.
+    let own = false;
+    page.querySelectorAll(".note-heading, .note-line").forEach(el => {
+      if (el.matches(".note-heading")) own = /^Bara /.test(el.textContent);
+      else if (!own) markQuantities(el,"note");
+    });
+  }
   function applyScale(root){
     if (!recipe) return;
     const f = getFactor(recipe.id);
+    root.querySelectorAll(".qty").forEach(q => { q.textContent = scaleQty(q.dataset.o,f,"count" in q.dataset); });
     root.querySelectorAll(".ing .amt").forEach(a => {
       if (a.dataset.o===undefined) a.dataset.o = a.textContent;
       a.textContent = scaleAmount(a.dataset.o,f);
@@ -42,7 +131,7 @@
         ${[.5,1,2].map(v=>`<button class="chip ${f===v?"on":""}" data-factor="${v}">${String(v).replace(".",",")}x</button>`).join("")}
         <label class="chip chip-input ${preset?"":"on"}"><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1Z"/></svg><input id="factor-input" inputmode="decimal" placeholder=" " aria-label="Egen faktor" value="${preset?"":String(f).replace(".",",")}"><span class="times">x</span></label>
       </div>
-      <p class="factor-note" ${f===1?"hidden":""}>Mängderna i ingredienslistan är omräknade. Tal i stegens text ändras inte.</p>
+      <p class="factor-note" ${f===1?"hidden":""}>Alla mängder är omräknade, även i stegen. Tider, temperaturer och formens mått är desamma.</p>
     </div>`;
   }
   function setFactor(f){
@@ -130,7 +219,7 @@
   function addToShop(r){
     const f = getFactor(r.id);
     r.groups.forEach(g=>g.items.forEach(it=>{
-      shop.push({id:Date.now()+"-"+Math.random().toString(36).slice(2,7),amt:scaleAmount(it[0],f),name:it[1],src:r.title,done:false});
+      shop.push({id:Date.now()+"-"+Math.random().toString(36).slice(2,7),amt:scaleAmount(it[0],f),name:scaleText(it[1],f,"name"),src:r.title,done:false});
     }));
     saveShop();
   }
@@ -140,11 +229,11 @@
     const merged = new Map(), lines = [];
     shop.filter(x=>!x.done).forEach(x => {
       const m = x.amt.match(/^(\d+(?:[.,]\d+)?)\s?([\p{L}]*)$/u);
-      const key = norm(x.name);
+      const bare = x.name.replace(/\s*\((?:ca )?\d[^()%]*\)/g,""), key = norm(bare); // "vispgrädde (5 dl)" and "vispgrädde (2,5 dl)" are the same
       if (m && key){
         const k = key+"|"+m[2].toLowerCase();
         const v = parseFloat(m[1].replace(",","."));
-        if (merged.has(k)) merged.get(k).v += v;
+        if (merged.has(k)) { const e = merged.get(k); e.v += v; e.name = bare; }
         else { const e = {v,unit:m[2],name:x.name}; merged.set(k,e); lines.push(e); }
       } else lines.push({raw:(x.amt?x.amt+" ":"")+x.name});
     });
@@ -198,7 +287,9 @@
       label.insertAdjacentHTML("beforebegin",factorHtml(recipe.id));
       groups[groups.length-1].insertAdjacentHTML("afterend",`<button class="chip shop-btn" data-shop-add>Lägg i inköpslista</button>`);
     }
+    markText(page);
     addStepIngredients(recipe);
+    markNames(page);
     applyScale(page);
     remember(recipe.id);
   }
@@ -214,7 +305,7 @@
     if (tiles) tiles.insertAdjacentHTML("beforeend",latestHtml()+newHtml());
     addNavButton();
   });
-  wrap("openSheet",() => applyScale(sheet));
+  wrap("openSheet",() => { markNames(sheet); applyScale(sheet); });
 
   document.addEventListener("click", async e => {
     const b = e.target.closest("button");

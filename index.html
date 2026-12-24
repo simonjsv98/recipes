@@ -79,6 +79,9 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .top-bar .top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
 .nav-icons { display: contents; }
 [data-nav-search] { justify-self: end; margin-right: -10px; }
+.nav-mid { display: flex; }
+.nav-mid .icon-btn { width: 40px; }
+@media (max-width: 350px) { .top-bar .icon-btn { width: 38px; } .top-bar .nav-mid .icon-btn { width: 36px; } }
 .icon-btn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink); }
 .icon-btn svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .intro, .plan, .step .text, .note-line { white-space: pre-line; overflow-wrap: anywhere; }
@@ -374,10 +377,12 @@ function noAmt(name){
 const ingClass = (amt,name) => { if (amt) return `class="ing"`; const x = noAmt(name); return `class="ing ${x.cls}" data-label="${x.label}"`; };
 const ingRow = (amt,name) => `<div ${ingClass(amt,name)}>${amt?`<span class="amt">${amt}</span>`:""}<span>${name}</span></div>`;
 const allIngredients = r => r.groups.map(g=>`<div class="group">${g.name?`<p class="label">${g.name}</p>`:""}${g.items.map(i=>ingRow(i[0],i[1])).join("")}</div>`).join("");
+// Fetches the newest version and comes back to the same page; on the start page and next to the house on all others.
+const UPDATE_BTN = `<button class="icon-btn" data-app-update aria-label="Uppdatera appen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.3l1.7-1.8"/><path d="M20 20v-4.5h-4.5"/></svg></button>`;
 const navBar = (label,attr) => `<div class="gutter top-bar"><div class="wrap top">
   <button class="link" ${attr}><span>← ${label}</span></button>
   <div class="nav-icons">
-    <button class="icon-btn" data-nav-home aria-label="Till startsidan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/></svg></button>
+    <div class="nav-mid"><button class="icon-btn" data-nav-home aria-label="Till startsidan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/></svg></button>${UPDATE_BTN}</div>
     <div class="nav-right"><button class="icon-btn" data-nav-units aria-label="Enheter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/></svg></button><button class="icon-btn" data-nav-search aria-label="Sök"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button></div>
   </div>
 </div></div>`;
@@ -694,7 +699,7 @@ function showStart(){
   const rows = TREE.sections[0].rows;
   app.innerHTML = `<div class="gutter top-bar"><div class="wrap top" style="max-width:900px">
       <h1 class="home-wordmark">RECIPES</h1>
-      <button class="icon-btn" data-app-update aria-label="Uppdatera appen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.3l1.7-1.8"/><path d="M20 20v-4.5h-4.5"/></svg></button>
+      ${UPDATE_BTN}
       <div class="nav-right">
         <button class="icon-btn" data-nav-units aria-label="Enheter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/></svg></button>
         <button class="icon-btn" data-nav-search aria-label="Sök"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
@@ -1050,6 +1055,44 @@ function closeWipe(x,y){
   const closing = updateWipe(x,y,false);
   setTimeout(() => closing.remove(),400);
 }
+// Remembers where you are over the reload: the page, the recipe and the way there, how far down, and which steps are open.
+// Pages are kept by title, since the new version may have moved them.
+function savePlace(){
+  saveScroll();
+  const el = app.querySelector(".scroll");
+  try { sessionStorage.setItem("updatePlace",JSON.stringify({
+    trail: trail.slice(1).map(n=>n.title), scrolls: trail.map(n=>n.scrollPos||0),
+    recipe: recipe && recipe.id, from: cameFrom.map(r=>r.id), y: el ? el.scrollTop : 0,
+    open: [...app.querySelectorAll(".step.open")].map(x=>+x.dataset.step)
+  })); } catch(e){}
+}
+function takePlace(){
+  try { const p = JSON.parse(sessionStorage.getItem("updatePlace")); sessionStorage.removeItem("updatePlace"); return p; } catch(e){ return null; }
+}
+function restorePlace(p){
+  trail = [TREE];
+  TREE.scrollPos = p.scrolls[0];
+  for (const [i,title] of p.trail.entries()){
+    const next = trail[i].sections.flatMap(s=>s.rows).find(row=>!Array.isArray(row) && row.title===title);
+    if (!next) break;
+    next.scrollPos = p.scrolls[i+1];
+    trail.push(next);
+  }
+  const r = p.recipe && RECIPES.find(x=>x.id===p.recipe);
+  if (r){ cameFrom = p.from.map(id=>RECIPES.find(x=>x.id===id)).filter(Boolean); showRecipe(r); }
+  else showNode();
+  // extras.js draws the page once more when it has loaded, and the fonts change the height, so the position is set after both.
+  const settle = () => { const el = app.querySelector(".scroll"); if (el) el.scrollTop = p.y; };
+  let touched = false;
+  ["pointerdown","wheel"].forEach(t => addEventListener(t, () => { touched = true; }, { once: true, capture: true, passive: true }));
+  addEventListener("DOMContentLoaded", () => {
+    if (r) p.open.forEach(i => { const step = app.querySelector(`[data-step="${i}"]`); if (step) toggleStep(step); });
+    settle();
+    const again = () => { if (!touched) settle(); }, photo = app.querySelector("figure.dish img");
+    if (document.fonts) document.fonts.ready.then(again);
+    if (photo) photo.addEventListener("load", again, { once: true }); // the photo at the bottom makes the page longer
+  });
+}
 async function updateApp(button){
   button.classList.add("updating");
   button.disabled = true;
@@ -1065,6 +1108,7 @@ async function updateApp(button){
     // when opened from here. A page that cannot be fetched does not stop the update.
     await Promise.allSettled(["katrin/","katrin/data.js","kok/"].map(url => fetch(url,{cache:"reload"})));
     if (motion) try { sessionStorage.setItem("updateWipe",JSON.stringify([x,y,Math.round(app.querySelector(".top-bar").getBoundingClientRect().bottom)])); } catch(e){}
+    savePlace();
     location.reload();
   } catch(e) {
     if (wipe){ wipe.remove(); closeWipe(x,y); }
@@ -1172,8 +1216,9 @@ document.addEventListener("click", e => {
   if (swallowClick){ e.stopPropagation(); e.preventDefault(); swallowClick = false; }
 }, true);
 
-const start = RECIPES.find(r=>r.id===location.hash.slice(1));
-if (start){ trail = findTrail(TREE,start.notion.split("/").pop()) || [TREE]; showRecipe(start); }
+const place = takePlace(), start = RECIPES.find(r=>r.id===location.hash.slice(1));
+if (place) restorePlace(place);
+else if (start){ trail = findTrail(TREE,start.notion.split("/").pop()) || [TREE]; showRecipe(start); }
 else showNode();
 settleApp();
 try {
