@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F3F2EF">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&display=swap">
+<link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/googlesans/v77/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjIUvQ.woff2" crossorigin>
+<link rel="stylesheet" href="google-sans.css">
 <style>
 /* Layout: one calm scrolling page per recipe, written like the Notion page. A fixed button brings up the ingredients from anywhere. */
 :root {
@@ -57,6 +57,8 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .home-bottom { height: 40px; }
 .search { display: block; width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: 26px; background: var(--surface); color: var(--ink); font: inherit; font-size: 1.05rem; margin-bottom: 24px; outline: none; transition: border-color .16s; -webkit-appearance: none; appearance: none; }
 .search::placeholder { color: var(--muted); }
+.search:placeholder-shown::-webkit-search-cancel-button { display: none; }
+#panel-search::placeholder { font-size: min(1em,3.6vw); } /* the whole hint fits beside "Stäng" on a phone */
 .search:focus { border-color: var(--ink); }
 .recipes .hit { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .recipes .where { font-size: .85rem; color: var(--muted); }
@@ -70,7 +72,7 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .nav-icons { display: flex; gap: 2px; flex: none; margin-right: -10px; }
 .top-bar .top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
 .nav-icons { display: contents; }
-[data-nav-search] { justify-self: end; margin-right: -10px; }
+.nav-right { justify-self: end; display: flex; margin-right: -10px; }
 .nav-mid { display: flex; }
 .nav-mid .icon-btn { width: 40px; }
 @media (max-width: 350px) { .top-bar .icon-btn { width: 38px; } .top-bar .nav-mid .icon-btn { width: 36px; } }
@@ -115,6 +117,7 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .block-label { margin-top: 40px; padding-bottom: 8px; }
 .group { margin-top: 20px; padding-bottom: 4px; }
 .ing { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); gap: 10px; padding-block: 9px; line-height: 1.35; }
+.ing > span:last-child { overflow-wrap: anywhere; } /* a long word breaks instead of running into the scrubber */
 .ing + .ing { border-top: 1px solid var(--line); }
 /* Without an amount the name still sits in the name column, in line with the others. */
 .ing.noamt > span:only-child { grid-column: 2; }
@@ -128,8 +131,8 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .step .no { font-size: .95rem; line-height: 1.9rem; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
 .step .text { font-size: clamp(1.2rem, 5.2vw, 1.45rem); line-height: 1.4; min-width: 0; }
 .step .text b { font-weight: 600; color: var(--accent); }
-.step.done { opacity: .32; }
-.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; border-top: 1px solid var(--line); padding-block: 12px 112px; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; border-top: 1px solid var(--line); padding-block: 12px 112px; margin-top: 22px; }
+.steps + .foot, .plan-alone + .foot { margin-top: 0; } /* these have space of their own */
 .hint { color: var(--muted); font-size: .95rem; padding-bottom: 14px; }
 
 /* Ingredients button: same spot opens and closes the list */
@@ -143,8 +146,8 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .scrub { position: absolute; right: 0; width: max(20px, env(safe-area-inset-right, 0px)); z-index: 5; cursor: grab; }
 #app .scrub, #app .scrub * { touch-action: none; }
 .scrub-track { position: absolute; top: 0; bottom: 0; right: 9px; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--accent) 14%, transparent); transition: opacity .3s; }
-.scrub-tick { position: absolute; right: -1px; width: 4px; height: 4px; margin-top: -2px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
-.scrub-tick.major { right: -3px; width: 8px; height: 3px; margin-top: -1.5px; background: var(--accent); opacity: .7; }
+.scrub-tick { position: absolute; right: 0; width: 3px; height: 4px; margin-top: -2px; border-radius: 2px 0 0 2px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.scrub-tick.major { width: 5px; height: 3px; margin-top: -1.5px; background: var(--accent); opacity: .7; }
 .scrub-thumb { position: absolute; right: 4px; width: 12px; height: 12px; margin-top: -6px; border-radius: 6px; background: var(--accent); box-shadow: 0 0 0 3px var(--bg); transition: height .18s, margin-top .18s, right .18s, width .18s; }
 .scrub-tip { position: absolute; right: 26px; top: 50%; transform: translateY(-50%) scale(.92); transform-origin: right center; width: max-content; max-width: min(240px, 62vw); padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.12); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
 .scrub-tip b { display: block; font-weight: 600; font-size: .95rem; color: var(--accent); }
@@ -158,6 +161,8 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 /* Ingredient sheet */
 .sheet-wrap { position: fixed; inset: 0; z-index: 20; background: rgba(10, 10, 8, .4); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { background: var(--surface); width: 100%; max-width: 600px; max-height: 85%; border-radius: 14px 14px 0 0; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* Safari on a phone sends no tap for the dark area, which closes the sheet, unless it has a pointer. */
+@media (hover: none) { .sheet-wrap { cursor: pointer; -webkit-tap-highlight-color: transparent; } .sheet { cursor: auto; } }
 .sheet .top { min-height: 60px; }
 .sheet-title { font: 500 1.15rem/1.2 var(--display); }
 .sheet .scroll { padding-bottom: 12px; }
@@ -166,6 +171,7 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 /* Photo of the dish from the recipe's source page, at the bottom of the recipe. */
 .dish { margin: 28px 0 0; }
 .dish img { display: block; width: 100%; max-height: 420px; object-fit: cover; border-radius: 14px; background: var(--line); }
+.dish img[src*="/katrin/foto/"] { max-height: none; } /* a page to read: shown whole */
 .dish figcaption { margin-top: 6px; font-size: .85rem; color: var(--muted); }
 .dish figcaption a { color: inherit; }
 .sheet.tall { height: 92%; max-height: 92%; }
@@ -174,7 +180,7 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .pdfview-head { display: flex; align-items: center; gap: 6px; padding-block: 6px; border-bottom: 1px solid var(--line); }
 .pdfview-title { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pdfview-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
-.pdfview-body canvas { display: block; width: 100%; max-width: 800px; height: auto; margin: 0 auto 12px; background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.pdfview-body canvas, .pdfview-body img { display: block; width: 100%; max-width: 800px; height: auto; margin: 0 auto 12px; background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
 .pdfview-msg { margin-top: 40px; text-align: center; color: var(--muted); }
 .sched-label { margin-top: 16px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .sched-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -229,6 +235,9 @@ html.wipe-hold::after { content: "RECIPES"; position: fixed; left: 0; right: 0; 
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: max(env(safe-area-inset-top, 0px), 2px); background: #F3F2EF; z-index: 30; }
 .top-bar { position: fixed !important; top: 0; left: 0; right: 0; padding-top: env(safe-area-inset-top, 0px); background: #F3F2EF; z-index: 2; }
 .top-bar + .scroll { margin-top: 57px; }
+/* A swipe moves #app, and what is fixed in it then counts from #app, which begins inside the safe areas. */
+#app.swiping .top-bar { top: calc(-1 * env(safe-area-inset-top, 0px)); }
+#app.swiping .ing-dock { bottom: calc(-1 * env(safe-area-inset-bottom, 0px)); }
 .search-panel { top: 0 !important; padding-top: env(safe-area-inset-top, 0px); }
 </style>
 
@@ -237,7 +246,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .home-wordmark { font: 600 1.15rem/1 var(--display); letter-spacing: .04em; }
 .home-scroll { display: flex; }
 .home-tiles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding-block: 12px calc(16px + env(safe-area-inset-bottom, 0px)); max-width: 900px; margin-inline: auto; }
-.tile { position: relative; flex: 1; min-height: 240px; width: 100%; border-radius: 20px; overflow: hidden; transition: transform .16s var(--ease); }
+.tile { position: relative; flex: 1; min-height: 210px; width: 100%; border-radius: 20px; overflow: hidden; transition: transform .16s var(--ease); }
 .tile:active { transform: scale(.98); }
 .tile svg { position: absolute; top: 3%; right: -4%; height: 78%; }
 .tile-label { position: absolute; left: 20px; bottom: 16px; display: flex; flex-direction: column; text-align: left; }
@@ -250,7 +259,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .tile-tilda { order: 2; margin-top: 12px; background: #24493B; color: #FFC9D6; }
 .tile-kok { background: #F9E27D; color: #4A2212; display: block; text-decoration: none; }
 .tile-kok[hidden] { display: none; }
-@media (orientation: landscape) { .home-tiles { flex-direction: row; } }
+@media (orientation: landscape) { .home-tiles { flex-direction: row; flex-wrap: wrap; } .tile { flex: 1 1 40%; } }
 /* Inner pages borrow a little color from their cover: stronger on list pages, only details in a recipe. */
 [data-section="cook"] { --accent: #C93013; --cover: #E63B1F; --on-cover: #FFE3EA; --dot: #E63B1F; }
 [data-section="bake"] { --accent: #4A2212; --cover: #4A2212; --on-cover: #F9E27D; --dot: #F2C94C; }
@@ -411,13 +420,7 @@ for (const part of TREE.sections[0].rows.filter(n => n.title !== "FEAST")) {
 
 const app = document.getElementById("app");
 const sheet = document.getElementById("sheet");
-let recipe = null, wakeLock = null, done = new Set();
-
-const store = {
-  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
-  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
-  del(k){ try { localStorage.removeItem(k); } catch(e){} }
-};
+let recipe = null, wakeLock = null;
 
 // An ingredient without an amount still lines up with the others. Only the small extras (salt, pepper, water,
 // oil or butter for the pan, thickening) are grey; real ingredients keep the normal colour.
@@ -445,14 +448,14 @@ const navBar = (label,attr) => `<div class="gutter top-bar"><div class="wrap top
     <div class="nav-right"><button class="icon-btn" data-nav-units aria-label="Enheter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/></svg></button><button class="icon-btn" data-nav-search aria-label="Sök"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button></div>
   </div>
 </div></div>`;
-const markTimes = s => s.replace(/\d+(?:[,.]\d+)?(?:[–-]\d+)?\s?(?:timmar|timme|minuter|minut|°C)/g, "<b>$&</b>");
+const markTimes = s => s.replace(/\d+(?:[,.]\d+)?(?:[–-]\d+(?:[,.]\d+)?)?\s?(?:timmar|timme|minuter|minut|°C)/g, "<b>$&</b>");
 // The Tid/Planering line ("10 min (blanda) + 20 min (grädda)\nTotal: ca 30 min", or a list of "– gör så, 10 min")
 // is drawn as a timeline: duration, dot and what happens, with more space after longer steps. Anything else stays text.
-const DUR = /(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*(\d+(?:[.,]\d+)?))?\s*(min|h|dygn)\b/g;
+const DUR = /(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*(\d+(?:[.,]\d+)?))?\+?\s*(min|h|dygn|dag(?:ar)?)\b/g;
 function durMinutes(t){
   if (/över natten|natten över/.test(t)) return 600;
   let best = 0;
-  for (const m of t.matchAll(DUR)) { const v = parseFloat((m[2]||m[1]).replace(",", ".")) * (m[3]==="h" ? 60 : m[3]==="dygn" ? 1440 : 1); best = Math.max(best, v); }
+  for (const m of t.matchAll(DUR)) { const v = parseFloat((m[2]||m[1]).replace(",", ".")) * (m[3]==="h" ? 60 : m[3][0]==="d" ? 1440 : 1); best = Math.max(best, v); }
   return best;
 }
 function parsePlan(plan){
@@ -530,7 +533,8 @@ const linkify = s => s.replace(/\[\[([0-9a-f]+)\|([^\]]+)\]\]/g, '<button class=
   .replace(/\[\[(files\/[\w.-]+)\|([^\]]+)\]\]/g, '<a class="recipe-link" href="$1" target="_blank" rel="noopener">$2 ↗</a>');
 let cameFrom = [];
 
-const recipeFor = id => RECIPES.find(r=>r.notion.endsWith(id));
+const BY_ID = new Map(RECIPES.map(r=>[r.id,r]));
+const recipeFor = id => BY_ID.get(id);
 
 // Under each recipe in the lists: the total time from its Tid/Planering line, when it has one.
 function metaFor(r){
@@ -571,7 +575,7 @@ function showNode(){
   releaseWake(); recipe = null; cameFrom = [];
   setSection(trail);
   const node = trail[trail.length-1], parent = trail[trail.length-2];
-  if (!parent) return showStart();
+  if (!parent){ showStart(); app.querySelector(".scroll").scrollTop = node.scrollPos || 0; return; }
   if (node.render) return node.render(node,parent); // PLAN, in plan.js
   app.innerHTML = `${parent?navBar(parent.title,"data-back"):""}
   <div class="scroll gutter"><div class="wrap">
@@ -587,8 +591,9 @@ function showNode(){
 
 // Search: forgives typos and accents, finds words inside compounds, and understands food concepts through CONCEPTS.
 // Aliases on the left match a recipe when one of its name, section or ingredient words contains a trigger on the right.
+// A trigger that is only found in the method or the notes counts for less. The last rows (true) look at the region alone.
 const CONCEPTS = [
-  ["kött meat", "nöt färs köttgryta dillkött bolognese lamm fläsk pork vildsvin ribs revben pancetta korv saucisse pulled peposa rosmarinsgryta"],
+  ["kött meat", "nöt färs köttgryta dillkött eldkött bolognese lamm fläsk pork vildsvin ribs revben pancetta korv saucisse pulled peposa rosmarinsgryta"],
   ["kyckling chicken fågel", "kyckling chicken drumsticks"],
   ["fisk fish skaldjur seafood", "lax salmon mussel shrimp"],
   ["pasta", "carbonara bolognese lasagna maccheroni spaghetti pasta"],
@@ -610,85 +615,131 @@ const CONCEPTS = [
   ["snabbt snabb quick enkelt enkel easy vardag", "simple mugcake stir snabb"],
   ["långkok slow", "slow bräser pulled dillkött"],
   ["tryckkokare", "tk tryckkokare"],
-  ["asiatiskt asian", "asia"], ["italienskt italian", "italy"], ["franskt french", "france"],
-  ["indiskt indian", "india"], ["mexikanskt mexican", "mexico"], ["amerikanskt american", "usa"],
-  ["svenskt swedish nordiskt", "nordic"], ["engelskt english british", "england"], ["baka bakning baking", "bake"]
+  ["asiatiskt asian", "japan china korea vietnam india", true], ["japanskt japanese", "japan", true],
+  ["kinesiskt kina chinese", "china", true], ["koreanskt korean", "korea", true], ["vietnamesiskt vietnamese", "vietnam", true],
+  ["italienskt italian", "italy", true], ["franskt french", "france", true],
+  ["indiskt indian", "india", true], ["mexikanskt mexican", "mexico", true], ["amerikanskt american", "usa", true],
+  ["svenskt swedish nordiskt", "nordic", true], ["engelskt english british", "england", true], ["baka bakning baking", "bake", true]
 ];
 const STOP = new Set("med och i nagot jag vill ha till som en ett recept for mat pa lite av utan det att".split(" "));
 const norm = s => s.toLowerCase().replace(/ø/g,"o").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const words = s => norm(s).split(" ").filter(Boolean);
-const NORM_CONCEPTS = CONCEPTS.map(([a,t]) => [words(a), words(t)]);
+const NORM_CONCEPTS = CONCEPTS.map(([a,t,region]) => [words(a), words(t), region]);
 
-function distance(a,b){
+// Edit distance, given up as soon as it is certain to be more than max.
+function distance(a,b,max){
+  if (Math.abs(a.length-b.length)>max) return max+1;
   let prev = Array.from({length:b.length+1},(_,i)=>i);
   for (let i=1;i<=a.length;i++){
     const row = [i];
-    for (let j=1;j<=b.length;j++) row[j] = Math.min(prev[j]+1, row[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    let least = i;
+    for (let j=1;j<=b.length;j++){
+      const v = row[j] = Math.min(prev[j]+1, row[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+      if (v<least) least = v;
+    }
+    if (least>max) return least;
     prev = row;
   }
   return prev[b.length];
 }
 const allowedTypos = len => len<4 ? 0 : len<7 ? 1 : 2;
+// Two letters in the wrong order ("patsa") are one typo; distance counts them as two.
+function swapped(a,b){
+  let i = 0; while (i<a.length && a[i]===b[i]) i++;
+  return a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2);
+}
 // How well one search word fits one word from a recipe: 1 is exact, 0 is no match.
 function wordScore(q,w){
   if (q===w) return 1;
   if (w.startsWith(q)) return .85;
-  if (q.length>=3 && w.includes(q)) return .7;
+  if (q.length>=3 && w.includes(q)) return w.endsWith(q) ? .8 : .7; // the last part of a compound says what it is: karamellsås is a sås
   const max = allowedTypos(q.length);
   if (max){
-    const d = Math.min(distance(q,w), distance(q,w.slice(0,q.length)));
     let shared = 0; while (shared<q.length && q[shared]===w[shared]) shared++;
     if (shared>=4 && shared>=q.length-2) return .6;
+    if (q.length>5 && w.indexOf(q.slice(0,-2),1)>0) return .55; // another form of the word in a compound: "våffla" in frasvåfflor
+    const start = w.slice(0,q.length), d = max===1 && swapped(q,start) ? 1 : Math.min(distance(q,w,max), distance(q,start,max));
     if (d<=max) return .65-d*.1-(q[0]===w[0]?0:.2);
   }
   return 0;
 }
-const bestScore = (q,list) => list.reduce((m,w)=>Math.max(m,wordScore(q,w)),0);
+// The same words return in most recipes, so the scores of the latest search words are kept and each word is compared once.
+const known = new Map();
+function bestScore(q,list){
+  let scores = known.get(q), best = 0;
+  if (!scores) known.set(q,scores = new Map());
+  for (const w of list){
+    let s = scores.get(w);
+    if (s===undefined) scores.set(w,s = wordScore(q,w));
+    if (s>best) best = s;
+  }
+  return best;
+}
 // Recipe text only counts on a clean match, so a typo can't pull in a recipe through an unrelated word in its method.
 const bodyScore = (q,text) => q.length>=3 && text.includes(q) ? .7 : 0;
-const termScore = (t,it) => Math.max(bestScore(t,it.titleWords), bestScore(t,it.tags)*.75, bestScore(t,it.placeWords)*.6, bodyScore(t,it.bodyText)*.5);
-const termHits = t => INDEX.filter(it=>termScore(t,it)>0).length;
-// A word with no matches is tried as a compound, so "potatissoppa" becomes "potatis soppa".
+// A word in the ingredient list that begins or ends with the search word: "ägg" finds äggula, but not every "Lägg i".
+const foodScore = (q,food) => q.length>=3 && (food.includes(" "+q) || food.includes(q+" ")) ? .5 : 0;
+// "ris" is not "vegetarisk": a short word must begin the alias.
+const aliasScore = (q,list) => bestScore(q, q.length>4 ? list : list.filter(w => w.startsWith(q) || !w.includes(q)));
+const termScore = (t,it) => Math.max(bestScore(t,it.titleWords), aliasScore(t,it.tags)*.75, bestScore(t,it.placeWords)*.6, foodScore(t,it.foodText), aliasScore(t,it.textTags)*.35, bodyScore(t,it.bodyText)*.5);
+// A word with no matches is tried as a compound, so "potatissoppa" becomes "potatis soppa": the split where the weaker half
+// fits some recipe best, and of equals the one with the most matches.
 function splitCompound(t){
-  if (t.length<7 || termHits(t)) return [t];
-  let best = null, bestCount = 0;
+  const fits = part => searchIndex().map(it=>termScore(part,it)).filter(Boolean);
+  if (t.length<7 || fits(t).length) return [t];
+  let best = [t], bestFit = 0;
   for (let i=3;i<=t.length-3;i++){
-    const a = t.slice(0,i), b = t.slice(i), ca = termHits(a), cb = termHits(b);
-    if (ca && cb && ca+cb>bestCount){ best = [a,b]; bestCount = ca+cb; }
+    const halves = [t.slice(0,i), t.slice(i)], [a,b] = halves.map(fits);
+    if (!a.length || !b.length) continue;
+    const fit = Math.min(Math.max(...a), Math.max(...b)) + (a.length+b.length)/1e5;
+    if (fit>bestFit){ best = halves; bestFit = fit; }
   }
-  return best || [t];
+  return best;
 }
 
-const INDEX = [];
-(function walk(node,path){
-  for (const s of node.sections) for (const row of s.rows){
-    if (!Array.isArray(row)){ walk(row,[...path,row.title]); continue; }
-    if (row[2]) continue; // links and the "Alla" list are copies
-    const r = recipeFor(row[1]);
-    const place = [...path, s.name||""].join(" ");
-    const body = r ? [...r.groups.flatMap(g=>g.items.map(i=>i[1])), ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)].join(" ").replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g,"$1").replace(/\[(?!\[)[^\[\]\n]{1,24}\]\s*/g,"") : "";
-    const hay = norm(`${row[0]} ${place} ${body}`);
-    const hayWords = hay.split(" ");
-    const tags = NORM_CONCEPTS.filter(([,t]) => t.some(x => x.length<=2 ? hayWords.includes(x) : hay.includes(x))).flatMap(([a])=>a);
-    INDEX.push({ title:row[0], id:row[1], recipe:r, where:path.join(" / "), titleWords:words(row[0]), placeWords:words(place), bodyText:norm(body), tags });
-  }
-})(TREE,[]);
+// What the search looks through. It is built the first time it is needed, since it reads every recipe and took most of
+// the time when the app starts.
+let INDEX = null;
+function tagsIn(text,place){
+  const hay = text.replace(/farsk|\w*notter|(?:muskot|hassel)not|notig|note|notion/g," "), hayWords = hay.split(" "); // "färsk" is not "färs", and nuts are not "nöt"
+  const tags = NORM_CONCEPTS.filter(([,t,region]) => t.some(x => region ? place.includes(x) : x.length<=2 ? hayWords.includes(x) : hay.includes(x))).flatMap(([a])=>a);
+  return tags.some(t => /^(kott|kyckling|fisk)$/.test(t)) ? tags.filter(t => !/^(veg|gront)/.test(t)) : tags; // leek in a meat dish does not make it vegetarian
+}
+function searchIndex(){
+  if (INDEX) return INDEX;
+  INDEX = [];
+  const plain = list => norm(list.join(" ").replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g,"$1").replace(/\[(?!\[)[^\[\]\n]{1,24}\]\s*/g,""));
+  (function walk(node,path){
+    for (const s of node.sections) for (const row of s.rows){
+      if (!Array.isArray(row)){ walk(row,[...path,row.title]); continue; }
+      if (row[2]) continue; // links and the "Alla" list are copies
+      const r = recipeFor(row[1]);
+      const titleWords = words(row[0]), placeWords = words([...path, s.name||""].join(" "));
+      const food = r ? plain(r.groups.flatMap(g=>g.items.map(i=>i[1]))) : "", text = r ? plain([r.subtitle||"", ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)]) : "";
+      INDEX.push({ title:row[0], id:row[1], recipe:r, where:path.join(" / "), titleWords, placeWords, foodText:` ${food} `, bodyText:`${food} ${text}`,
+        tags:tagsIn([...titleWords, ...placeWords, food].join(" "),placeWords), textTags:tagsIn(text,[]) });
+    }
+  })(TREE,[]);
+  return INDEX;
+}
 
 function search(q){
-  const terms = words(q).filter(t=>!STOP.has(t)).flatMap(splitCompound);
+  if (known.size>200) known.clear();
+  const terms = words(q).filter(t=>!STOP.has(t)).map(splitCompound);
   if (!terms.length) return [];
-  const scored = INDEX.map(it => {
+  const scored = searchIndex().map(it => {
     let total = 0, hits = 0;
-    for (const t of terms){
-      const s = termScore(t,it);
+    for (const parts of terms){
+      const s = parts.reduce((sum,t)=>sum+termScore(t,it),0); // half of a split compound is enough: "potatissoppa" also finds other soups
       if (s>0){ hits++; total += s; }
     }
     return {it, hits, total};
   }).filter(x=>x.hits);
   const full = scored.filter(x=>x.hits===terms.length);
-  return (full.length ? full : scored)
-    .sort((a,b)=> b.total-a.total || (b.it.recipe?1:0)-(a.it.recipe?1:0))
-    .slice(0,30).map(x=>x.it);
+  const found = (full.length ? full : scored).sort((a,b)=> b.total-a.total || (b.it.recipe?1:0)-(a.it.recipe?1:0));
+  // Every recipe with the words in its name, type, place or ingredients is shown; those that only mention them fill up to 30.
+  const sure = found.filter(x => x.total>=.5*terms.flat().length).length;
+  return found.slice(0,Math.max(30,sure)).map(x=>x.it);
 }
 
 let query = "";
@@ -715,12 +766,14 @@ document.addEventListener("input", e => {
   if (e.target.id==="panel-search"){
     const v = e.target.value;
     document.getElementById("panel-hits").innerHTML = words(v).some(t=>!STOP.has(t)) ? hitsHtml(v) : "";
+    document.getElementById("panel-scroll").scrollTop = 0; // the best hits come first
   }
 });
 const panel = document.getElementById("search-panel");
 function openSearch(){
   panel.hidden = false;
   document.getElementById("panel-search").focus();
+  requestAnimationFrame(() => setTimeout(searchIndex)); // ready for the first letter, once the panel is drawn
 }
 function closeSearch(clear){
   panel.hidden = true;
@@ -809,13 +862,13 @@ function variantNames(r){
   if (seen.length && seen.every(n => /^(base|expand)$/i.test(n))) return ["Base", "Expand"];
   return seen;
 }
-const hasVariants = r => variantNames(r).length > 0;
 function variantOf(id, names){
   const fallback = names.includes("Expand") && names.includes("Base") ? "Expand" : names[0];
-  let v = null; try { v = localStorage.getItem("variant:"+id); } catch(e){}
+  let v = chosen[id]; try { v = v || localStorage.getItem("variant:"+id); } catch(e){}
   return names.find(n => v && n.toLowerCase() === v.toLowerCase()) || fallback;
 }
-const setVariant = (id,v) => { try { localStorage.setItem("variant:"+id, v); } catch(e){} };
+const chosen = {}; // also kept here, so the choice works when the browser cannot store it
+const setVariant = (id,v) => { chosen[id] = v; try { localStorage.setItem("variant:"+id, v); } catch(e){} };
 function applyVariant(r, mode){
   const keep = t => { const m = String(t).match(VARIANT_TAG); return !m || m[1].toLowerCase() === mode.toLowerCase(); };
   const strip = t => String(t).replace(VARIANT_TAG, "");
@@ -890,7 +943,7 @@ function setupScrub(){
   const dock = app.querySelector(".ing-dock");
   bar.style.top = (page.offsetTop + 22) + "px";
   bar.style.bottom = (dock ? 96 : 28) + "px";
-  let stops = [], ys = [], dragging = false, last = -1, fade = null;
+  let stops = [], ys = [], dragging = false, last = -1, fade = null, held = null;
   const measure = () => {
     stops = scrubStops(page);
     const top = page.getBoundingClientRect().top - page.scrollTop;
@@ -906,8 +959,8 @@ function setupScrub(){
   // so the last marks, which can never reach the top, are reached too.
   const follow = () => {
     if (dragging || stops.length < 2) return;
-    const max = page.scrollHeight - page.clientHeight, h = page.clientHeight;
-    const k = Math.max(0, Math.min(1, (page.scrollTop - (max - h)) / h));
+    const max = page.scrollHeight - page.clientHeight, h = page.clientHeight, span = Math.min(h, max);
+    const k = span > 0 ? Math.max(0, Math.min(1, (page.scrollTop - (max - span)) / span)) : 0;
     const y = page.scrollTop + SCRUB_LINE + (h - 2 * SCRUB_LINE) * k;
     let i = 0; while (i < ys.length - 1 && ys[i + 1] <= y) i++;
     const f = i < ys.length - 1 ? Math.max(0, Math.min(1, (y - ys[i]) / (ys[i + 1] - ys[i] || 1))) : 0;
@@ -929,12 +982,15 @@ function setupScrub(){
     bar.setPointerCapture(e.pointerId); go(e.clientY);
   });
   bar.addEventListener("pointermove", e => { if (dragging) go(e.clientY); });
-  const end = () => { if (!dragging) return; dragging = false; bar.classList.remove("dragging"); wake(); };
+  // A photo that loads after the drag makes the page longer, so the mark he stopped at is kept in place until he touches the page.
+  const keep = () => { measure(); const i = stops.findIndex(s => s.el === held); if (i >= 0) page.scrollTop = Math.max(0, ys[i] - SCRUB_LINE); };
+  const end = () => { if (!dragging) return; dragging = false; held = stops[last].el; bar.classList.remove("dragging"); keep(); wake(); };
+  ["pointerdown", "wheel"].forEach(t => page.addEventListener(t, () => { held = null; }, { passive: true }));
   bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
   page.addEventListener("scroll", () => { wake(); follow(); }, { passive: true });
   measure(); follow();
   // Steps fold open and images load, so measure again when the page changes size.
-  if (window.ResizeObserver) new ResizeObserver(() => { if (!dragging) { measure(); follow(); } }).observe(page.querySelector(".wrap"));
+  if (window.ResizeObserver) new ResizeObserver(() => { if (!dragging) { keep(); follow(); } }).observe(page.querySelector(".wrap"));
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -946,6 +1002,8 @@ function toggleStep(el){
   const box = el.querySelector(".step-ings");
   if (box) box.hidden = !open;
 }
+const openSteps = () => [...app.querySelectorAll(".step.open")].map(el => +el.dataset.step);
+const unfold = list => list.forEach(i => { const el = app.querySelector(`[data-step="${i}"]`); if (el) toggleStep(el); });
 
 // Notes that are schedules open from buttons under the plan; the rest stay at the bottom of the recipe.
 const schedules = r => r.notes.filter(n => n.heading && timeline(n.lines));
@@ -984,12 +1042,15 @@ function closeSheet(){
 const pdfview = document.getElementById("pdfview");
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
 let pdfjs = null, pdfToken = 0;
-async function openPdf(href, title){
-  const token = ++pdfToken;
-  pdfview.innerHTML = `<div class="pdfview-head gutter"><button class="icon-btn" data-pdf-close aria-label="Stäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="pdfview-title">${esc(title)}</div></div><div class="pdfview-body"><p class="pdfview-msg">Laddar …</p></div>`;
+function openViewer(title, content){
+  pdfToken++;
+  pdfview.innerHTML = `<div class="pdfview-head gutter"><button class="icon-btn" data-pdf-close aria-label="Stäng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="pdfview-title">${esc(title)}</div></div><div class="pdfview-body">${content}</div>`;
   pdfview.hidden = false;
   pdfview.querySelector("[data-pdf-close]").focus();
-  const body = pdfview.querySelector(".pdfview-body");
+  return pdfview.querySelector(".pdfview-body");
+}
+async function openPdf(href, title){
+  const body = openViewer(title, `<p class="pdfview-msg">Laddar …</p>`), token = pdfToken;
   try {
     if (!pdfjs){ pdfjs = await import(PDFJS + "pdf.min.mjs"); pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs"; }
     const doc = await pdfjs.getDocument(href).promise;
@@ -1011,28 +1072,42 @@ async function openPdf(href, title){
 }
 function closePdf(){ pdfToken++; pdfview.hidden = true; pdfview.innerHTML = ""; }
 
-// Keeps the screen on while a recipe is open, where the browser allows it. Fails silently otherwise.
+// Keeps the screen on while a recipe is open, where the browser allows it. Fails silently otherwise. Safari only allows it
+// right after a tap, so a tap in the recipe asks again when the lock is gone, as after a visit to another app.
+let waking = false;
 async function requestWake(){
-  if (wakeLock || !("wakeLock" in navigator)) return;
+  if (wakeLock || waking || !("wakeLock" in navigator)) return;
+  waking = true;
   try {
-    wakeLock = await navigator.wakeLock.request("screen");
-    wakeLock.addEventListener("release", () => { wakeLock = null; });
+    const lock = await navigator.wakeLock.request("screen");
+    if (recipe){ wakeLock = lock; lock.addEventListener("release", () => { if (wakeLock===lock) wakeLock = null; }); }
+    else lock.release().catch(()=>{}); // the recipe was closed while the browser answered
   } catch(e){}
+  waking = false;
 }
 function releaseWake(){ if (wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; } }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState==="visible" && recipe) requestWake();
 });
+document.addEventListener("click", () => { if (recipe) requestWake(); });
 
 document.addEventListener("click", e => {
   if (e.target===sheet) return closeSheet();
   const pdf = e.target.closest('a[href^="files/"][href$=".pdf"]');
   if (pdf){ e.preventDefault(); return openPdf(pdf.getAttribute("href"), pdf.textContent.replace(/\s*↗$/, "")); }
+  // A photo on this site would open without a way back in the home-screen app. In a browser it gets its own tab as before.
+  const photo = e.target.closest('.dish a[href*="/katrin/foto/"]');
+  if (photo && (navigator.standalone || matchMedia("(display-mode: standalone)").matches)){
+    const title = app.querySelector(".title").textContent;
+    e.preventDefault(); openViewer(title, `<img src="${esc(photo.href)}" alt="${esc(title)}">`);
+    return;
+  }
   if (e.target.closest("[data-pdf-close]")) return closePdf();
   const link = e.target.closest("[data-link]");
   if (link){
     const target = RECIPES.find(r=>r.id===link.dataset.link);
-    cameFrom = [...cameFrom, recipe];
+    if (!sheet.hidden) closeSheet(); // the link stood in a cutting plan
+    cameFrom = [...cameFrom, { ...recipe, base: recipe.base || recipe, place: { y: app.querySelector("#page").scrollTop, open: openSteps() } }];
     return transition("f", () => showRecipe(target));
   }
   const stepEl = e.target.closest("[data-step]");
@@ -1052,7 +1127,10 @@ document.addEventListener("click", e => {
     saveScroll();
     if (!panel.hidden){
       closeSearch(false);
-      trail = findTrail(TREE,d.open) || [TREE];
+      const next = findTrail(TREE,d.open) || [TREE];
+      next.forEach(n => { if (!trail.includes(n)) n.scrollPos = 0; }); // a list he did not come through opens at the top
+      trail = next;
+      cameFrom = []; // back leads to the recipe's own list, not to a recipe opened before the search
     }
     transition("f", () => showRecipe(RECIPES.find(r=>r.id===d.open))); }
   else if (d.linkedIn){
@@ -1124,7 +1202,7 @@ function savePlace(){
   try { sessionStorage.setItem("updatePlace",JSON.stringify({
     trail: trail.slice(1).map(n=>n.key||n.title), scrolls: trail.map(n=>n.scrollPos||0),
     recipe: recipe && recipe.id, from: cameFrom.map(r=>r.id), y: el ? el.scrollTop : 0,
-    open: [...app.querySelectorAll(".step.open")].map(x=>+x.dataset.step)
+    open: openSteps()
   })); } catch(e){}
 }
 function takePlace(){
@@ -1142,12 +1220,12 @@ function restorePlace(p){
   const r = p.recipe && RECIPES.find(x=>x.id===p.recipe);
   if (r){ cameFrom = p.from.map(id=>RECIPES.find(x=>x.id===id)).filter(Boolean); showRecipe(r); }
   else showNode();
-  // extras.js draws the page once more when it has loaded, and the fonts change the height, so the position is set after both.
+  // extras.js adds its parts to the page when it has loaded, and the fonts change the height, so the position is set after both.
   const settle = () => { const el = app.querySelector(".scroll"); if (el) el.scrollTop = p.y; };
   let touched = false;
   ["pointerdown","wheel"].forEach(t => addEventListener(t, () => { touched = true; }, { once: true, capture: true, passive: true }));
   addEventListener("DOMContentLoaded", () => {
-    if (r) p.open.forEach(i => { const step = app.querySelector(`[data-step="${i}"]`); if (step) toggleStep(step); });
+    if (r) unfold(p.open);
     settle();
     const again = () => { if (!touched) settle(); }, photo = app.querySelector("figure.dish img");
     if (document.fonts) document.fonts.ready.then(again);
@@ -1161,13 +1239,19 @@ async function updateApp(button){
   const motion = !reducedMotion();
   const wipe = motion ? updateWipe(x,y,true) : null;
   try {
-    if (motion) await new Promise(done => setTimeout(done,520));
+    // Everything is fetched while the circle grows. The files must have come in full before the page reloads, or a broken
+    // connection would leave an empty page, and one that hangs is given up after 15 s.
+    const get = url => fetch(url,{cache:"reload",signal:AbortSignal.timeout(15000)}).then(async res => { if (!res.ok) throw new Error(url); await res.arrayBuffer(); });
     const scripts = [...document.scripts].map(s=>s.src).filter(src=>src.startsWith(location.origin));
     const files = [location.href.split("#")[0], ...scripts, "apple-touch-icon.png"];
-    await Promise.all(files.map(url => fetch(url,{cache:"reload"}).then(res => { if (!res.ok) throw new Error(url); })));
-    // The separate pages (WIP and the kitchen) are kept by the browser on their own; fetch them too, so they are new
-    // when opened from here. A page that cannot be fetched does not stop the update.
-    await Promise.allSettled(["katrin/","katrin/data.js","kok/"].map(url => fetch(url,{cache:"reload"})));
+    const fetched = Promise.all(files.map(get));
+    fetched.catch(() => {}); // a failure is handled below, when the circle has grown
+    // The separate pages (Katrin's recipes and the kitchen) are kept by the browser on their own; fetch them too, so they
+    // are new when opened from here. A page that cannot be fetched does not stop the update.
+    const pages = Promise.allSettled(["katrin/","katrin/data.js","kok/"].map(get));
+    if (motion) await new Promise(done => setTimeout(done,520));
+    await fetched;
+    await pages;
     if (motion) try { sessionStorage.setItem("updateWipe",JSON.stringify([x,y,Math.round(app.querySelector(".top-bar").getBoundingClientRect().bottom)])); } catch(e){}
     savePlace();
     location.reload();
@@ -1185,6 +1269,7 @@ function stepBack(){
     const previous = cameFrom[cameFrom.length-1];
     cameFrom = cameFrom.slice(0,-1);
     showRecipe(previous);
+    if (previous.place){ unfold(previous.place.open); app.querySelector("#page").scrollTop = previous.place.y; } // where the link was tapped
   }
   else if (recipe) showNode();
   else if (trail.length>1){ trail = trail.slice(0,-1); showNode(); }
@@ -1193,7 +1278,7 @@ function goBack(){ transition("b", stepBack); }
 const PARALLAX = .28;
 let swipe = null, swallowClick = false, swipeTop = null, swipeState = null;
 function liftPage(){
-  swipeState = { trail, recipe, cameFrom, done };
+  swipeState = { trail, recipe, cameFrom };
   clearTimeout(settleTimer);
   app.classList.remove("enter-f","enter-b");
   app.classList.add("settled","swiping");
@@ -1224,7 +1309,7 @@ function finishSwipe(commit, dx){
   swipeBusy = true;
   setTimeout(() => {
     if (!commit){
-      trail = state.trail; recipe = state.recipe; cameFrom = state.cameFrom; done = state.done;
+      trail = state.trail; recipe = state.recipe; cameFrom = state.cameFrom;
       if (top.dataset.section) app.dataset.section = sheet.dataset.section = top.dataset.section;
       else { delete app.dataset.section; delete sheet.dataset.section; }
       const scrolls = [...top.querySelectorAll(".scroll")].map(el=>el.scrollTop);
@@ -1240,15 +1325,19 @@ function finishSwipe(commit, dx){
   }, ms+20);
 }
 let swipeBusy = false;
+// The swipe follows the finger that started it. Other fingers that touch the screen meanwhile are ignored.
+const swipeTouch = e => Array.from(e.touches).find(t => t.identifier===swipe.id);
 document.addEventListener("touchstart", e => {
+  if (swipe && swipe.active){ if (!swipeTouch(e)) endSwipe(true,e.timeStamp); return; } // its finger is gone without a word: put the page back
   swipe = null;
   if (swipeBusy || e.touches.length!==1 || !sheet.hidden || !panel.hidden || !pdfview.hidden || !canGoBack() || e.target.closest(".scrub, .plan-grip")) return;
   const t = e.touches[0];
-  swipe = { x:t.clientX, y:t.clientY, dx:0, active:false, lastX:t.clientX, lastTime:Date.now(), speed:0 };
+  swipe = { id:t.identifier, x:t.clientX, y:t.clientY, dx:0, active:false, track:[{ x:t.clientX, at:e.timeStamp }] };
 }, {passive:true});
 document.addEventListener("touchmove", e => {
-  if (!swipe) return;
-  const t = e.touches[0], dx = t.clientX-swipe.x, dy = t.clientY-swipe.y;
+  const t = swipe && swipeTouch(e);
+  if (!t) return;
+  const dx = t.clientX-swipe.x, dy = t.clientY-swipe.y;
   if (!swipe.active){
     if (Math.abs(dx)<10 && Math.abs(dy)<10) return;
     if (dx<=0 || Math.abs(dy)>=dx){ swipe = null; return; }
@@ -1257,28 +1346,29 @@ document.addEventListener("touchmove", e => {
     liftPage();
   }
   swipe.dx = Math.max(0,t.clientX-swipe.x);
-  const now = Date.now();
-  if (now>swipe.lastTime) swipe.speed = (t.clientX-swipe.lastX)/(now-swipe.lastTime);
-  swipe.lastX = t.clientX; swipe.lastTime = now;
+  const track = swipe.track; // the last tenth of a second, for the speed
+  track.push({ x:t.clientX, at:e.timeStamp });
+  while (track.length>2 && e.timeStamp-track[0].at>100) track.shift();
   moveSwipe(swipe.dx);
 }, {passive:true});
-function endSwipe(cancelled){
+function endSwipe(cancelled, now){
   if (!swipe || !swipe.active){ swipe = null; return; }
-  const {dx} = swipe, speed = Date.now()-swipe.lastTime>80 ? 0 : swipe.speed;
+  const {dx,track} = swipe, first = track[0], last = track[track.length-1];
+  const speed = now-last.at>80 || last.at<=first.at ? 0 : (last.x-first.x)/(last.at-first.at);
   swipe = null;
   swallowClick = true;
   setTimeout(() => { swallowClick = false; }, 300);
   // Where the page would end up from its current speed decides the outcome, so a quick flick counts.
   finishSwipe(!cancelled && dx+speed*180>innerWidth*.5, dx);
 }
-document.addEventListener("touchend", () => endSwipe(false), {passive:true});
-document.addEventListener("touchcancel", () => endSwipe(true), {passive:true});
+document.addEventListener("touchend", e => { if (swipe && !swipeTouch(e)) endSwipe(false,e.timeStamp); }, {passive:true});
+document.addEventListener("touchcancel", e => { if (swipe && !swipeTouch(e)) endSwipe(true,e.timeStamp); }, {passive:true});
 document.addEventListener("click", e => {
   if (swallowClick){ e.stopPropagation(); e.preventDefault(); swallowClick = false; }
 }, true);
 
 const place = takePlace(), start = RECIPES.find(r=>r.id===location.hash.slice(1));
-if (place) restorePlace(place);
+if (place) try { restorePlace(place); } catch(e){ trail = [TREE]; showNode(); } // a place this version cannot read: the start page
 else if (start){ trail = findTrail(TREE,start.notion.split("/").pop()) || [TREE]; showRecipe(start); }
 else showNode();
 settleApp();

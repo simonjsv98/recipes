@@ -260,7 +260,7 @@ window.PLANS = (function(){
     else { input.blur(); openPlan(p.id); }
   });
   document.addEventListener("input", e => {
-    if (e.target.id==="plan-search") renderPicker();
+    if (e.target.id==="plan-search"){ renderPicker(); panel.querySelector(".scroll").scrollTop = 0; }
     else if (live && e.target===live.el){ typed(); grow(live.el); }
     else if (e.target.matches("[data-plan-name]")){ change(current(),p => { p.name = e.target.value.replace(/\s+/g," ").trim() || e.target.dataset.before; }); grow(e.target); }
   });

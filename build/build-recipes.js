@@ -66,7 +66,11 @@ const out = all.map(r => {
 const json = JSON.stringify(out).replace(/[<>&']/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
 fs.writeFileSync(`${repo}/recipes-data.js`, `const RECIPES = ${json};\n`);
 let html = read(`${src}/kokslaget.html`).replace(/\/\/ Texts are copied[\s\S]*?\n\];\r?\n/, "");
-if (!html.includes("recipes-data.js")) html = html.replaceAll("<script>\n", `<script src="recipes-data.js"></script>\n<script>\n`);
+// Without the recipes the page is blank, so it tries once more by itself when they could not be fetched.
+const retry = `if((performance.getEntriesByType('navigation')[0]||{}).type!=='reload')location.reload()`;
+if (!html.includes("recipes-data.js")) html = html.replaceAll("<script>\n", `<script src="recipes-data.js" onerror="${retry}"></script>\n<script>\n`);
+// The font rules go into the page itself, so the first picture does not wait for another file.
+html = html.replace(`<link rel="stylesheet" href="google-sans.css">`, () => `<style>${read(`${src}/google-sans.css`).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/ ?([{}:;,]) ?/g, "$1").trim()}</style>`);
 const pre = `<!doctype html>\n<html lang="sv">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="robots" content="noindex, nofollow">\n<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>\n\n`;
 fs.writeFileSync(`${repo}/index.html`, pre + html);
 console.log(`built ${out.length} recipes; inline data gone: ${!html.includes("const RECIPES")}`);

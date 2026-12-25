@@ -170,7 +170,9 @@ function clean(o) {
 let state = clean((() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })()) || {};
 const CLOUD_KEY = "katrin-moln-v1", CLOUD_FILE = "katrin-granskning.json", DEFAULT_REPO = "simonjsv98/weekly-data";
 let cloud = loadCloud(), syncTimer = null, syncing = false, syncAgain = false, cloudOffArmed = false, sheetEl = null;
-const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Kunde inte spara i telefonen"); } };
+const saved = () => { try { return clean(JSON.parse(localStorage.getItem(KEY))) || {}; } catch (e) { return {}; } };
+// Another tab may have saved since: its changes are merged in, the latest change of each field wins.
+const saveLocal = () => { state = mergeStates(state, saved()); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Kunde inte spara i telefonen"); } };
 const save = () => { saveLocal(); scheduleSync(); };
 // Every change goes through here. A value of null removes the field; the time of the change is kept either way.
 function set(id, field, value) {
@@ -459,6 +461,7 @@ function followCloud() {
   return true;
 }
 // Only a changed key starts a sync here; the other tab writes "at" after every sync.
+addEventListener("storage", e => { if (e.key === KEY) { state = mergeStates(state, saved()); redraw(); } });
 addEventListener("storage", e => { if ((e.key === CLOUD_KEY || e.key === null) && followCloud() && cloud) syncNow(); });
 function scheduleSync() {
   if (!cloud) return;

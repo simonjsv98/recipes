@@ -61,8 +61,6 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    .nav-right { justify-self: end; display: flex; margin-right: -10px; }
-    .nav-right [data-nav-search] { margin-right: 0; }
     .unit-head { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
     .unit-head h2 { font: 500 1.15rem/1.2 var(--display); }
     .unit-row { display: grid; grid-template-columns: 5.2em 4.2em minmax(0, 1fr); gap: 8px; padding-block: 9px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }

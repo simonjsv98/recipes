@@ -133,7 +133,8 @@ const KEY = "kok-v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch(e) { return null; } };
 let state = load() || { items: SEED.map(([name, z], i) => ({ id: "i" + i, name, now: z, plan: z, done: false })) };
 // Things added to the starting list later reach a saved kitchen too, without touching what is already there.
-for (const [name, z] of SEED) if (!state.items.some(it => it.name === name)) state.items.push({ id: "s" + name.replace(/\W/g, ""), name, now: z, plan: z, done: false });
+// `gone` holds the names of things he has removed, so they stay removed.
+for (const [name, z] of SEED) if (!state.items.some(it => it.name === name) && !(state.gone || []).includes(name)) state.items.push({ id: "s" + name.replace(/\W/g, ""), name, now: z, plan: z, done: false });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} };
 let mode = "nu";
 const where = it => mode === "plan" ? it.plan : it.now;
@@ -429,6 +430,7 @@ renderer.domElement.addEventListener("pointerup", e => {
 const PLACES = { kok: { target: KC }, vagnar: { target: [420, 60, 400], dir: [-.55, .72, -.42], half: 150 }, allt: { target: [210, 0, 240], dir: [.46, .74, .49], half: 330 } };
 let fly = null;
 function goTo(name) {
+  fly = null;
   if (name === "kok") { frame(); aim = new THREE.Vector3(...PLACES.kok.target); return; }
   const p = PLACES[name], vfov = camera.fov * Math.PI / 180, hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
   const d = Math.max(p.half / Math.tan(hfov / 2), p.half * .8 / Math.tan(vfov / 2));
@@ -437,6 +439,7 @@ function goTo(name) {
 // When a zone opens, the camera turns toward it and the picture moves up above the sheet.
 let aim = null;
 function select(id) {
+  redraw = 3;
   selected = id;
   const hitMesh = pickables.find(p => p.userData.zone === id);
   if (hitMesh) aim = hitMesh.getWorldPosition(new THREE.Vector3()); // closing keeps the view where it is
@@ -448,6 +451,9 @@ function select(id) {
   render();
 }
 const clock = new THREE.Clock();
+let redraw = 3; // frames still to draw after a change that does not move the camera; nothing is drawn while nothing moves
+document.addEventListener("visibilitychange", () => { redraw = 3; });
+renderer.domElement.addEventListener("webglcontextrestored", () => { redraw = 3; });
 function loop() {
   const dt = Math.min(clock.getDelta(), .05);
   for (const m of movers) {
@@ -457,13 +463,11 @@ function loop() {
   }
   if (aim) { controls.target.lerp(aim, Math.min(1, dt * 4)); if (controls.target.distanceTo(aim) < .5) aim = null; }
   if (fly) { camera.position.lerp(fly, Math.min(1, dt * 4)); if (camera.position.distanceTo(fly) < 1) fly = null; }
-  controls.update();
-  hideWalls();
-  renderer.render(scene, camera);
+  if (controls.update() || aim || fly || redraw > 0 || movers.some(m => Math.abs(m.target - m.t) > .001)) { redraw--; hideWalls(); renderer.render(scene, camera); }
   requestAnimationFrame(loop);
 }
 loop();
-addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); frame(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); frame(); renderer.setSize(innerWidth, innerHeight); redraw = 3; });
 
 /* ---------- Sheet: what is in a zone, and the list of moves ---------- */
 const sheet = document.getElementById("sheet"), hint = document.getElementById("hint");
@@ -473,6 +477,7 @@ const options = sel => ZONES.map(z => `<option value="${z.id}"${z.id === sel ? "
 function shiftView() {
   const sh = sheet.hidden ? 0 : sheet.offsetHeight;
   camera.setViewOffset(innerWidth, innerHeight, 0, sh * .45, innerWidth, innerHeight);
+  redraw = 3;
 }
 function render() {
   requestAnimationFrame(shiftView);
@@ -513,8 +518,8 @@ document.addEventListener("click", async e => {
     if (mode === "moves") select(null); else render();
   }
   else if ("close" in t.dataset) select(null);
-  else if ("modeNu" in t.dataset) document.querySelector('[data-mode="nu"]').click();
-  else if (t.dataset.del) { state.items = state.items.filter(it => it.id !== t.dataset.del); save(); render(); }
+  else if ("modeNu" in t.dataset) { select(null); document.querySelector('[data-mode="nu"]').click(); }
+  else if (t.dataset.del) { const it = state.items.find(i => i.id === t.dataset.del); if (it) (state.gone ||= []).push(it.name); state.items = state.items.filter(it => it.id !== t.dataset.del); save(); render(); }
   else if ("export" in t.dataset) { try { await navigator.clipboard.writeText(JSON.stringify(state)); toast("Kopierat. Klistra in i chatten."); } catch(err) { toast("Kunde inte kopiera"); } }
   else if ("reset" in t.dataset) { if (confirm("Börja om från bilderna? Allt du har ändrat försvinner.")) { localStorage.removeItem(KEY); location.reload(); } }
 });
@@ -522,7 +527,7 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.move) {
     const it = state.items.find(i => i.id === t.dataset.move);
-    if (mode === "plan") it.plan = t.value; else { const old = it.now; it.now = t.value; if (it.plan === old) it.plan = t.value; }
+    if (mode === "plan") { it.plan = t.value; if (it.plan !== it.now) it.done = false; } else { const old = it.now; it.now = t.value; if (it.plan === old) it.plan = t.value; }
     save(); render(); toast(`${it.name} → ${zoneName(t.value)}`);
   }
   if (t.dataset.done) {
