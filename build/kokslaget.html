@@ -949,6 +949,7 @@ function scrubStops(page){
     return { el, label: "Bild" };
   });
 }
+let held = null; // the part of the recipe the scrubber was left at
 function setupScrub(){
   const page = app.querySelector("#page"), bar = app.querySelector(".scrub");
   if (!page || !bar || !recipe) return;
@@ -956,7 +957,8 @@ function setupScrub(){
   const dock = app.querySelector(".ing-dock");
   bar.style.top = (page.offsetTop + 22) + "px";
   bar.style.bottom = (dock ? 96 : 28) + "px";
-  let stops = [], ys = [], dragging = false, last = -1, fade = null, held = null;
+  let stops = [], ys = [], dragging = false, last = -1, fade = null;
+  held = null;
   const measure = () => {
     stops = scrubStops(page);
     const top = page.getBoundingClientRect().top - page.scrollTop;
@@ -995,7 +997,7 @@ function setupScrub(){
     bar.setPointerCapture(e.pointerId); go(e.clientY);
   });
   bar.addEventListener("pointermove", e => { if (dragging) go(e.clientY); });
-  // A photo that loads after the drag makes the page longer, so the mark he stopped at is kept in place until he touches the page.
+  // A photo that loads after the drag makes the page longer, so the mark he stopped at is kept in place until he touches the page or a key.
   const keep = () => { measure(); const i = stops.findIndex(s => s.el === held); if (i >= 0) page.scrollTop = Math.max(0, ys[i] - SCRUB_LINE); };
   const end = () => { if (!dragging) return; dragging = false; held = stops[last].el; bar.classList.remove("dragging"); keep(); wake(); };
   ["pointerdown", "wheel"].forEach(t => page.addEventListener(t, () => { held = null; }, { passive: true }));
@@ -1173,6 +1175,7 @@ document.addEventListener("click", e => {
   else if ("close" in d) closeSheet();
 });
 document.addEventListener("keydown", e => {
+  held = null;
   if ((e.target.id==="search" || e.target.id==="panel-search") && e.key==="Enter") return e.target.blur();
   if (!panel.hidden && e.key==="Escape") return closeSearch(true);
   if (!pdfview.hidden && e.key==="Escape") return closePdf();
@@ -1383,7 +1386,7 @@ let closedBy = null;
 document.addEventListener("click", e => {
   const again = closedBy && e.timeStamp-closedBy.at<350 && Math.hypot(e.clientX-closedBy.x,e.clientY-closedBy.y)<24 && e.target.closest(".top-bar");
   if (swallowClick || again){ e.stopPropagation(); e.preventDefault(); swallowClick = false; }
-  else if (e.detail && e.target.closest("[data-nav-home],[data-search-close],[data-units-close],[data-shop-close],[data-pdf-close]")) closedBy = { at:e.timeStamp, x:e.clientX, y:e.clientY };
+  else if (e.detail && e.target.closest("[data-nav-home],[data-search-close],[data-units-close],[data-shop-close],[data-pdf-close],[data-plan-done]")) closedBy = { at:e.timeStamp, x:e.clientX, y:e.clientY };
 }, true);
 
 const place = takePlace(), start = RECIPES.find(r=>r.id===location.hash.slice(1));
