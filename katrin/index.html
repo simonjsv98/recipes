@@ -223,7 +223,8 @@ const unsure = r => marks(srcTitle(r)) + marks(srcText(r));
 
 let filter = "alla", current = null, editing = false, photoAt = 0, listPos = 0;
 const VIEW = KEY + "-vy";
-const keepView = () => { try { localStorage.setItem(VIEW, JSON.stringify({ filter, id: current && current.id })); } catch (e) {} };
+let kept = ""; // a page that is only drawn again, as after a change in another tab, is not written over that tab's view
+const keepView = () => { const v = JSON.stringify({ filter, id: current && current.id }); if (v === kept) return; kept = v; try { localStorage.setItem(VIEW, v); } catch (e) {} };
 // The recipes to step through, fixed when a recipe is opened from the list, so ticking one off does not reshuffle them.
 let nav = [];
 const shown = () => RECIPES.filter(r => filter === "kvar" ? !isDone(r) : filter === "osakra" ? unsure(r) > 0 && !isDone(r) : filter === "avskurna" ? r.cut : true);

@@ -54,7 +54,7 @@
   };
   const PEOPLE = "(?:portion(?:er)?|person(?:er)?|baguetter|skålar|tallrikar|delar(?=, forma avlånga))";
   // Amounts written as words, and how the noun reads when the number becomes 1 or more than 1.
-  const WORDED = "en påse|ett paket|en dl|en limehalva|ett(?= pajskal i)|en halv(?= medelstor)|en bunt|en bunke(?= med purjolök)|halvt(?= huvud)|en äggula(?= och ett helt)|ett helt ägg|två(?= morötterna| av låren)";
+  const WORDED = "en påse|ett paket|en dl|en limehalva|ett(?= pajskal i)|en halv(?= medelstor)|en bunt|en bunke(?= med purjolök)|halvt(?= huvud)|en äggula(?= och ett helt)|ett helt ägg|de två morötterna|två(?= av låren)";
   const WORDS = ["","en","två","tre","fyra","fem","sex","sju","åtta","nio","tio","elva","tolv"];
   const reFor = {};
   for (const k in COUNT) reFor[k] = new RegExp(`(?<![\\p{L}\\d.,×]|\\d ?[–-] ?|× )(?:(?<m>${RANGE})(?=\\s?${MEASURE}${END})|(?<p>(?:${RANGE}|${WORDS.slice(2).join("|")}) ${PEOPLE})${END}|(?<c>${RANGE})(?= ${COUNT[k]}${END})${k==="intro"?`|(?<=Serverar )(?<y>${RANGE})`:""}|(?<w>${WORDED})(?!\\p{L}))`,"giu");
@@ -74,9 +74,10 @@
   }
   // Counts are rounded to something you can count: 75 st becomes 38, not 37,5, and 3 st becomes 1,5.
   const round = v => v>=5 ? Math.round(v) : v>=1 ? Math.round(v*2)/2 : Math.max(.25,Math.round(v*4)/4);
-  const WORDED_ALL = /^(?:en påse|ett paket|en dl|en limehalva|ett|en halv|en bunt|en bunke|halvt|en äggula|ett helt ägg|två)$/i;
+  const WORDED_ALL = /^(?:en påse|ett paket|en dl|en limehalva|ett|en halv|en bunt|en bunke|halvt|en äggula|ett helt ägg|de två morötterna|två)$/i;
   // "en påse" becomes "0,5 påse" or "2 påsar".
   function scaleWord(text,f){
+    if (text.startsWith("de två")) return round(2*f)>1 ? text.replace("två",fmt(round(2*f))) : "moroten";
     const [,w,noun] = text.match(/^(en halv|halvt|en|ett|två)(.*)$/i), v = ({"en halv":.5,halvt:.5,"två":2})[w.toLowerCase()]||1, n = round(v*f);
     return fmt(n)+(n>1 ? noun.replace("påse","påsar").replace("limehalva","limehalvor").replace("stor tesked","stora teskedar").replace("bunt","buntar").replace("bunke","bunkar").replace("äggula","äggulor").replace("helt ägg","hela ägg") : noun.replace("nävar","näve"));
   }
@@ -132,7 +133,7 @@
   function applyScale(root){
     if (!recipe) return;
     const f = getFactor(recipe.id);
-    root.querySelectorAll(".qty").forEach(q => { q.textContent = scaleQty(q.dataset.o,f,"count" in q.dataset); });
+    root.querySelectorAll(".qty").forEach(q => { const v = scaleQty(q.dataset.o,f,"count" in q.dataset); if (q.textContent!==v) q.textContent = v; }); // unchanged, "ett helt ägg" keeps the mark on its ingredient
     root.querySelectorAll(".ing .amt").forEach(a => {
       if (a.dataset.o===undefined) a.dataset.o = a.textContent;
       a.textContent = scaleAmount(a.dataset.o,f);
@@ -247,20 +248,19 @@
     saveShop();
   }
   const plain = s => s.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
-  // Same ingredient in the same unit is added together; everything else keeps its own line.
+  // Same ingredient in the same unit is added together, in whatever form it stands ("1 gul lök", "2 gula lökar"); everything else keeps its own line.
   function exportText(){
     const merged = new Map(), lines = [];
     shop.filter(x=>!x.done).forEach(x => {
       const m = x.amt.match(/^(\d+(?:[.,]\d+)?)\s?([\p{L}]*)$/u);
-      const bare = x.name.replace(/\s*\((?:ca )?\d[^()%]*\)/g,""), key = norm(bare); // "vispgrädde (5 dl)" and "vispgrädde (2,5 dl)" are the same
+      const bare = x.name.replace(/\s*\((?:ca )?\d[^()%]*\)/g,""), key = norm(follow(bare,"1")); // "vispgrädde (5 dl)" and "vispgrädde (2,5 dl)" are the same
       if (m && key){
-        const k = key+"|"+m[2].toLowerCase();
-        const v = parseFloat(m[1].replace(",","."));
-        if (merged.has(k)) { const e = merged.get(k); e.v += v; e.name = bare; }
-        else { const e = {v,unit:m[2],name:x.name}; merged.set(k,e); lines.push(e); }
+        const k = key+"|"+follow(m[2],"1").toLowerCase(), v = parseFloat(m[1].replace(",",".")), unit = m[2] ? " "+m[2] : "", e = merged.get(k);
+        if (e) { e.v += v; e.text = follow(`${unit} ${bare}`,fmt(e.v)); }
+        else { const e = {v,text:`${unit} ${x.name}`}; merged.set(k,e); lines.push(e); }
       } else lines.push({raw:(x.amt?x.amt+" ":"")+x.name});
     });
-    return lines.map(l=>"- "+plain(l.raw || `${fmt(l.v)}${l.unit?" "+l.unit:""} ${l.name}`)).join("\n");
+    return lines.map(l=>"- "+plain(l.raw || fmt(l.v)+l.text)).join("\n");
   }
   const shopPanel = document.createElement("div");
   shopPanel.id = "shop-panel";

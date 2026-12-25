@@ -658,7 +658,8 @@ function wordScore(q,w){
   if (max){
     let shared = 0; while (shared<q.length && q[shared]===w[shared]) shared++;
     if (shared>=4 && shared>=q.length-2) return .6;
-    if (q.length>5 && w.indexOf(q.slice(0,-2),1)>0) return .55; // another form of the word in a compound: "våffla" in frasvåfflor
+    const at = w.indexOf(q.slice(0,-2),1);
+    if (q.length>5 && at>0 && w.length-at<=q.length+1) return .55; // another form of the word last in a compound: "våffla" in frasvåfflor
     const start = w.slice(0,q.length), d = max===1 && swapped(q,start) ? 1 : Math.min(distance(q,w,max), distance(q,start,max));
     if (d<=max) return .65-d*.1-(q[0]===w[0]?0:.2);
   }
@@ -684,18 +685,22 @@ const foodScore = (q,food) => q.length>=3 && (food.includes(" "+q) || food.inclu
 const aliasScore = (q,list) => bestScore(q, q.length>4 ? list : list.filter(w => w.startsWith(q) || !w.includes(q)));
 const termScore = (t,it) => Math.max(bestScore(t,it.titleWords), aliasScore(t,it.tags)*.75, bestScore(t,it.placeWords)*.6, foodScore(t,it.foodText), aliasScore(t,it.textTags)*.35, bodyScore(t,it.bodyText)*.5);
 // A word with no matches is tried as a compound, so "potatissoppa" becomes "potatis soppa": the split where the weaker half
-// fits some recipe best, and of equals the one with the most matches.
+// fits some recipe best, and of equals the one with the most matches. If no split fits well, the first half can be a
+// compound itself: "köttfärssås" becomes "kött färs sås".
 function splitCompound(t){
   const fits = part => searchIndex().map(it=>termScore(part,it)).filter(Boolean);
   if (t.length<7 || fits(t).length) return [t];
-  let best = [t], bestFit = 0;
+  let best = [t], bestFit = 0, last = 0;
   for (let i=3;i<=t.length-3;i++){
+    if (t.startsWith("ss",i)) continue; // no word begins with "ss": the first s joins the halves
     const halves = [t.slice(0,i), t.slice(i)], [a,b] = halves.map(fits);
+    if (!last && Math.max(...b)>=.8) last = i;
     if (!a.length || !b.length) continue;
     const fit = Math.min(Math.max(...a), Math.max(...b)) + (a.length+b.length)/1e5;
     if (fit>bestFit){ best = halves; bestFit = fit; }
   }
-  return best;
+  const first = bestFit<.5 && last>=7 ? splitCompound(t.slice(0,last)) : [];
+  return first.length>1 ? [...first, t.slice(last)] : best;
 }
 
 // What the search looks through. It is built the first time it is needed, since it reads every recipe and took most of
@@ -874,8 +879,8 @@ function variantOf(id, names){
   let v = chosen[id]; try { v = v || localStorage.getItem("variant:"+id); } catch(e){}
   return names.find(n => v && n.toLowerCase() === v.toLowerCase()) || fallback;
 }
-const chosen = {}; // also kept here, so the choice works when the browser cannot store it
-const setVariant = (id,v) => { chosen[id] = v; try { localStorage.setItem("variant:"+id, v); } catch(e){} };
+const chosen = {}; // the choices the browser could not store
+const setVariant = (id,v) => { try { localStorage.setItem("variant:"+id, v); delete chosen[id]; } catch(e){ chosen[id] = v; } };
 function applyVariant(r, mode){
   const keep = t => { const m = String(t).match(VARIANT_TAG); return !m || m[1].toLowerCase() === mode.toLowerCase(); };
   const strip = t => String(t).replace(VARIANT_TAG, "");

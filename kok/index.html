@@ -454,6 +454,7 @@ const clock = new THREE.Clock();
 let redraw = 3; // frames still to draw after a change that does not move the camera; nothing is drawn while nothing moves
 document.addEventListener("visibilitychange", () => { redraw = 3; });
 renderer.domElement.addEventListener("webglcontextrestored", () => { redraw = 3; });
+controls.addEventListener("change", () => { redraw = 3; }); // the wheel moves the camera between two rounds of the loop
 function loop() {
   const dt = Math.min(clock.getDelta(), .05);
   for (const m of movers) {
