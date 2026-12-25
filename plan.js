@@ -33,7 +33,8 @@ window.PLANS = (function(){
   // The heading a recipe stands under, or undefined.
   function headOf(p,id){ let h; for (const x of p.items){ if (x.k==="h") h = x; else if (x.k==="r" && x.id===id) return h; } }
   // Chosen from a heading's plus, a recipe counts as added only when it stands there; from another place it is moved.
-  const isOn = (p,id,under) => has(p,id) && (!under || (headOf(p,id)||{}).u===under);
+  // A heading that was left empty is gone: then anywhere in the plan counts.
+  const isOn = (p,id,under) => has(p,id) && (!under || !p.items.some(x=>x.u===under) || (headOf(p,id)||{}).u===under);
   function toggle(id,r,under){ change(id,p => { const on = isOn(p,r.id,under); p.items = p.items.filter(x=>!(x.k==="r" && x.id===r.id)); if (!on) insert(p,recipeItem(r),under); }); }
 
   /* Pages. They are nodes on the app's trail like the lists, so back, swipe and reload work the same way. */
@@ -260,11 +261,12 @@ window.PLANS = (function(){
     else { input.blur(); openPlan(p.id); }
   });
   document.addEventListener("input", e => {
-    if (e.target.id==="plan-search"){ renderPicker(); panel.querySelector(".scroll").scrollTop = 0; }
+    if (e.target.id==="plan-search" && target){ renderPicker(); panel.querySelector(".scroll").scrollTop = 0; }
     else if (live && e.target===live.el){ typed(); grow(live.el); }
     else if (e.target.matches("[data-plan-name]")){ change(current(),p => { p.name = e.target.value.replace(/\s+/g," ").trim() || e.target.dataset.before; }); grow(e.target); }
   });
-  document.addEventListener("focusout", e => { if (live && e.target===live.el) finish(); });
+  // Not when a swipe back lifts the page: the field may be under the finger, and the swipe would lose it.
+  document.addEventListener("focusout", e => { if (live && e.target===live.el && !app.classList.contains("swiping")) finish(); });
   document.addEventListener("keydown", e => {
     if (e.key==="Escape" && !panel.hidden) return closePicker();
     if (e.isComposing) return;
@@ -334,7 +336,7 @@ window.PLANS = (function(){
   addEventListener("scroll",()=>{ lastScroll = Date.now(); },{capture:true,passive:true});
   function busy(){
     const now = Date.now(), a = document.activeElement;
-    return mouse || now-lastTouch<(fingers ? 4000 : 400) || now-lastScroll<250 || swipeTop || swipeDone || live || app.querySelector(".dragging") || (a && a.matches(".plan-name,.plan-new input"));
+    return mouse || now-lastTouch<(fingers ? 4000 : 400) || now-lastScroll<250 || swipeTop || swipeDone || (live && a===live.el) || app.querySelector(".dragging") || (a && a.matches(".plan-name,.plan-new input"));
   }
   function refresh(){
     if (typeof trail==="undefined") return; // the app is not drawn yet
