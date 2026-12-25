@@ -334,7 +334,7 @@ window.PLANS = (function(){
   addEventListener("scroll",()=>{ lastScroll = Date.now(); },{capture:true,passive:true});
   function busy(){
     const now = Date.now(), a = document.activeElement;
-    return mouse || now-lastTouch<(fingers ? 4000 : 400) || now-lastScroll<250 || swipeTop || swipeBusy || live || app.querySelector(".dragging") || (a && a.matches(".plan-name,.plan-new input"));
+    return mouse || now-lastTouch<(fingers ? 4000 : 400) || now-lastScroll<250 || swipeTop || swipeDone || live || app.querySelector(".dragging") || (a && a.matches(".plan-name,.plan-new input"));
   }
   function refresh(){
     if (typeof trail==="undefined") return; // the app is not drawn yet

@@ -36,6 +36,7 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 .wrap { max-width: 600px; margin-inline: auto; width: 100%; }
 .view { height: 100%; display: flex; flex-direction: column; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.scroll:focus { outline: none; }
 
 /* Home */
 .home-title { font: 500 1.9rem/1.2 var(--display); padding-block: 44px 32px; }
@@ -191,7 +192,7 @@ h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; }
 :root { --ease: cubic-bezier(.2, .8, .2, 1); }
 /* Page changes: the new page replaces the old one at once, with a short fade. No sliding or overlapping pages, which stutter on phones. */
 .top-bar { position: relative; z-index: 2; }
-.settled, .settled * { animation: none !important; }
+.settled, .settled :not(.updating svg) { animation: none !important; }
 #app, #app * { touch-action: pan-y pinch-zoom; }
 .enter-f > .scroll, .enter-b > .scroll { animation: page-in .16s ease-out; }
 @keyframes page-in { from { opacity: 0; } }
@@ -789,11 +790,17 @@ function settleApp(){
   clearTimeout(settleTimer);
   settleTimer = setTimeout(() => { app.classList.remove("enter-f","enter-b"); app.classList.add("settled"); }, 550);
 }
+// On a computer the new page gets the focus, so Page Down and the space bar scroll it.
+function focusPage(){
+  const el = matchMedia("(hover: hover) and (pointer: fine)").matches && app.querySelector(".scroll");
+  if (el){ el.tabIndex = -1; el.focus({preventScroll:true}); }
+}
 const saveScroll = () => { const el = app.querySelector(".scroll"); if (el && !recipe) trail[trail.length-1].scrollPos = el.scrollTop; };
 // Swaps to the new page at once and fades it in. dir is "f" (deeper) or "b" (back).
 function transition(dir, render){
   app.classList.remove("enter-f","enter-b","settled");
   render();
+  focusPage();
   if (reducedMotion()) return;
   void app.offsetWidth;
   app.classList.add("enter-$dir".replace("$dir",dir));
@@ -1094,7 +1101,7 @@ document.addEventListener("click", () => { if (recipe) requestWake(); });
 document.addEventListener("click", e => {
   if (e.target===sheet) return closeSheet();
   const pdf = e.target.closest('a[href^="files/"][href$=".pdf"]');
-  if (pdf){ e.preventDefault(); return openPdf(pdf.getAttribute("href"), pdf.textContent.replace(/\s*↗$/, "")); }
+  if (pdf && !pdf.closest("#pdfview")){ e.preventDefault(); return openPdf(pdf.getAttribute("href"), pdf.textContent.replace(/\s*↗$/, "")); }
   // A photo on this site would open without a way back in the home-screen app. In a browser it gets its own tab as before.
   const photo = e.target.closest('.dish a[href*="/katrin/foto/"]');
   if (photo && (navigator.standalone || matchMedia("(display-mode: standalone)").matches)){
@@ -1164,8 +1171,7 @@ document.addEventListener("keydown", e => {
   if (!panel.hidden && e.key==="Escape") return closeSearch(true);
   if (!pdfview.hidden && e.key==="Escape") return closePdf();
   if (!sheet.hidden && e.key==="Escape") return closeSheet();
-  const stepEl = e.target.closest && e.target.closest("[data-step]");
-  if (stepEl && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); toggleStep(stepEl); }
+  if (e.target.matches && e.target.matches("[data-step]") && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); toggleStep(e.target); } // on the step itself, not on a link in it
 });
 
 // Fetches the newest code and recipes past the browser's cache, then reloads. If there's no connection the app stays as it is.
@@ -1306,8 +1312,10 @@ function finishSwipe(commit, dx){
   void top.offsetWidth;
   top.style.transform = commit ? "translateX(100%)" : "translateX(0)";
   app.style.transform = commit ? "translateX(0)" : `translateX(${-PARALLAX*100}%)`;
-  swipeBusy = true;
-  setTimeout(() => {
+  const timer = setTimeout(() => swipeDone(), ms+20);
+  swipeDone = () => {
+    clearTimeout(timer);
+    swipeDone = null;
     if (!commit){
       trail = state.trail; recipe = state.recipe; cameFrom = state.cameFrom;
       if (top.dataset.section) app.dataset.section = sheet.dataset.section = top.dataset.section;
@@ -1321,16 +1329,16 @@ function finishSwipe(commit, dx){
     top.remove();
     app.style.transition = app.style.transform = "";
     app.classList.remove("swiping");
-    swipeBusy = false;
-  }, ms+20);
+  };
 }
-let swipeBusy = false;
+let swipeDone = null; // puts the page in place after a swipe: when it has slid there, or at the next touch
 // The swipe follows the finger that started it. Other fingers that touch the screen meanwhile are ignored.
 const swipeTouch = e => Array.from(e.touches).find(t => t.identifier===swipe.id);
 document.addEventListener("touchstart", e => {
   if (swipe && swipe.active){ if (!swipeTouch(e)) endSwipe(true,e.timeStamp); return; } // its finger is gone without a word: put the page back
   swipe = null;
-  if (swipeBusy || e.touches.length!==1 || !sheet.hidden || !panel.hidden || !pdfview.hidden || !canGoBack() || e.target.closest(".scrub, .plan-grip")) return;
+  if (swipeDone) swipeDone();
+  if (e.touches.length!==1 || !sheet.hidden || !panel.hidden || !pdfview.hidden || !canGoBack() || e.target.closest(".scrub, .plan-grip")) return;
   const t = e.touches[0];
   swipe = { id:t.identifier, x:t.clientX, y:t.clientY, dx:0, active:false, track:[{ x:t.clientX, at:e.timeStamp }] };
 }, {passive:true});
@@ -1363,14 +1371,20 @@ function endSwipe(cancelled, now){
 }
 document.addEventListener("touchend", e => { if (swipe && !swipeTouch(e)) endSwipe(false,e.timeStamp); }, {passive:true});
 document.addEventListener("touchcancel", e => { if (swipe && !swipeTouch(e)) endSwipe(true,e.timeStamp); }, {passive:true});
+// The second tap of a double tap would land on the button that has come under the finger: after the house on the update
+// button, after "Stäng" on the search.
+let closedBy = null;
 document.addEventListener("click", e => {
-  if (swallowClick){ e.stopPropagation(); e.preventDefault(); swallowClick = false; }
+  const again = closedBy && e.timeStamp-closedBy.at<350 && Math.hypot(e.clientX-closedBy.x,e.clientY-closedBy.y)<24 && e.target.closest(".top-bar");
+  if (swallowClick || again){ e.stopPropagation(); e.preventDefault(); swallowClick = false; }
+  else if (e.detail && e.target.closest("[data-nav-home],[data-search-close],[data-units-close],[data-shop-close],[data-pdf-close]")) closedBy = { at:e.timeStamp, x:e.clientX, y:e.clientY };
 }, true);
 
 const place = takePlace(), start = RECIPES.find(r=>r.id===location.hash.slice(1));
 if (place) try { restorePlace(place); } catch(e){ trail = [TREE]; showNode(); } // a place this version cannot read: the start page
 else if (start){ trail = findTrail(TREE,start.notion.split("/").pop()) || [TREE]; showRecipe(start); }
 else showNode();
+focusPage();
 settleApp();
 try {
   const point = JSON.parse(sessionStorage.getItem("updateWipe"));
