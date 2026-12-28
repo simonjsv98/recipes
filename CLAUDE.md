@@ -54,6 +54,16 @@ Notion is the source of truth for how the text is written. Formatting fixes are 
 - Fractions as decimals with a comma: `0,5`, `1,5`, `0,25`, `0,33`. Scores such as `8/10` stay.
 - No estimated time tacked onto a method step ("Vispa smör och socker, cirka 10 minuter."). It reads as how long to do the action. Estimates for planning belong in the Tid/Planering line. A time stays in a step only when it is how long the action itself takes ("Grädda cirka 15 minuter", "Låt sjuda cirka 2 timmar"). Waiting and process times also stay ("Låt svalna cirka 10 minuter", "bryn köttet i omgångar, cirka 20 minuter", "ta fram ägg ur kylen i god tid, cirka 30 minuter"). Simon has approved this judgement.
 
+## Cookbook notes
+
+Simon had me read three cookbooks (Dec 2026) so that I can look things up there before searching online: Julia Child, *Mastering the Art of French Cooking* (1961: French technique, sauces, proportions); Harold McGee, *On Food and Cooking* (2004: why things happen, temperatures, what went wrong); *Modernist Cuisine at Home* (2012: sous vide, siphon, pressure cooker, xanthan and other thickeners). The notes, in my own words with page numbers, are on the private Notion page "Kunskap ur kokböcker" (`444e56f5972281ae805ffd2b2b0a07c7`): one page per book, "Ämnesregister" (topics with codes for the pages) and one file with everything.
+
+- Look there first when a question is about technique, proportions, times, why something happens or what went wrong, and before writing a recipe of my own. Search online when the notes do not answer it or when it may have changed since.
+- The quickest way: fetch the page, read `kokboksanteckningar.md` with `notion-get-file-content` and search the saved result with Grep. It is about 1 MB, so never read all of it. Without that tool, open the topic's page through "Ämnesregister".
+- A line marked ⚠️ is outdated, uncertain or different in Sweden: read "I dag" under the same id. For temperatures and food safety `units.js` and Livsmedelsverket go before the books, and the books are not sources for `CORE`.
+- Say which book and page an answer comes from.
+- The notes are private: never copy them into this public repo. Correct a mistake both on the page and in the file.
+
 ## Converting recipes
 
 - Amounts in grams first, with the source's own unit in parentheses: `140 g majsmjöl (1 cup)`, `6 g salt (1 tsp)`. Never convert cups to dl.
