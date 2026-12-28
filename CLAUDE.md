@@ -59,10 +59,10 @@ Notion is the source of truth for how the text is written. Formatting fixes are 
 Simon had me read three cookbooks (Dec 2026) so that I can look things up there before searching online: Julia Child, *Mastering the Art of French Cooking* (1961: French technique, sauces, proportions); Harold McGee, *On Food and Cooking* (2004: why things happen, temperatures, what went wrong); *Modernist Cuisine at Home* (2012: sous vide, siphon, pressure cooker, xanthan and other thickeners). The notes, in my own words with page numbers, are on the private Notion page "Kunskap ur kokböcker" (`444e56f5972281ae805ffd2b2b0a07c7`): one page per book, "Ämnesregister" (topics with codes for the pages) and one file with everything.
 
 - Look there first when a question is about technique, proportions, times, why something happens or what went wrong, and before writing a recipe of my own. Search online when the notes do not answer it or when it may have changed since.
-- The quickest way: fetch the page, read `kokboksanteckningar.md` with `notion-get-file-content` and search the saved result with Grep. It is about 1 MB, so never read all of it. Without that tool, open the topic's page through "Ämnesregister".
-- A line marked ⚠️ is outdated, uncertain or different in Sweden: read "I dag" under the same id. For temperatures and food safety `units.js` and Livsmedelsverket go before the books, and the books are not sources for `CORE`.
+- The quickest way: fetch the page, read `kokboksanteckningar.md` with `notion-get-file-content` and search the saved result with Grep. It is about 1 MB, so never read all of it; it starts with the contents, the topic index and what each book lacks. Without that tool, open the topic's page through "Ämnesregister".
+- A line marked ⚠️ is outdated, uncertain or different in Sweden: read "I dag" under the same id ("Håller i dag" means that the book still holds). When two answers on food safety differ, the stricter one applies. For temperatures and food safety `units.js` and Livsmedelsverket go before the books, and the books are not sources for `CORE`.
 - Say which book and page an answer comes from.
-- The notes are private: never copy them into this public repo. Correct a mistake both on the page and in the file.
+- The notes are private: never copy them into this public repo. Correct a mistake both on the page and in the file (edit the saved copy, upload it again and swap the file block on the start page).
 
 ## Converting recipes
 
