@@ -165,7 +165,7 @@
   /* Tappable words */
   // Words that name no ingredient, in ingredient names and in steps: "och" is not gochugaru and "att" is not vatten.
   const SKIP = new Set(words("och med av eller till utan samt ev gärna färsk färska finriven riven rivet skivad skivade hackad hackade finhackad smulad torkad torkade neutral stor stora liten litet små vit vita röd röda grön gröna svart nymalen osaltat"
-    + " att som för från får låt stå ska kan när ner all allt alt tar går ger per var del ett vik klä jäs hög låg kör häll strö mör över helt under lite hela bra fint ljus ljust panna kakan spisen"));
+    + " att som för från får låt stå ska kan när ner all allt alt tar går ger per var del ett vik klä jäs hög låg kör häll strö mör över helt under lite hela bra fint ljus ljust panna kakan spisen rostad"));
   function ingredientKeys(r){
     const list = [];
     r.groups.forEach(g => g.items.forEach(it => {
@@ -179,6 +179,7 @@
   const milk = w => w.includes("mjolk"), flour = w => w.includes("mjol") && !milk(w);
   function wordMatches(w,s,key){ // s is the word without its ending
     if (w===key) return true;
+    if (key.startsWith("stekflask") && !w.includes("flask")) return false; // "Stek äggen" is not stekfläsk
     if (w.length<3 || (flour(w) && milk(key)) || (milk(w) && flour(key))) return false;
     if (w.startsWith(key) && key.length>=4 && w.length-key.length<=4) return true;
     if (s.length>=4 && (key.startsWith(s) && key.length-s.length<=3)) return true;
