@@ -8,13 +8,15 @@ window.KOMBUCHA = (function(){
     ["te", 0, "Sött te", "ca 6", ""],
     ["start", 0, "Med backslop", "5,5–6", "högst 4,5"],
     ["d3", 3, "Dag 3", "5–6", "3,3–4"],
-    ["d5", 5, "Dag 5", "4,5–5,5", "3–3,6"],
-    ["d7", 7, "Dag 7", "4–5", "2,8–3,5"],
-    ["d9", 9, "Dag 9", "3,5–4,5", "2,7–3,4"],
+    ["d6", 6, "Dag 6", "4,5–5,5", "2,9–3,6"],
+    ["d8", 8, "Dag 8", "4–5", "2,8–3,5"],
+    ["d10", 10, "Dag 10", "3,5–4,5", "2,7–3,4"],
     ["klar", null, "Klar", "3–5", "2,5–3,5", "När smaken är rätt"],
     ["flaska", null, "Flaskad", "nytt värde", "2,5–3,5", "Med smaksättning"],
-    ["test", null, "Testflaska", "−1 som mest", "", "Efter 2–4 dygn"]
+    ["test", null, "Testflaska", "−1 som mest", "", "Efter 3–10 dygn"]
   ];
+  // Days of the first version, 1 January 2027: shown only in a batch that has a value there.
+  const OLD = [["d5", 5, "Dag 5", "4,5–5,5", "3–3,6"], ["d7", 7, "Dag 7", "4–5", "2,8–3,5"], ["d9", 9, "Dag 9", "3,5–4,5", "2,7–3,4"]];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const num = s => { const m = String(s ?? "").trim().replace(",", "."); return /^\d+(\.\d+)?$/.test(m) ? +m : null; };
   const show = n => String(Math.round(n*10)/10).replace(".", ",");
@@ -23,7 +25,7 @@ window.KOMBUCHA = (function(){
   const fresh = () => ({ id: Date.now().toString(36), start: today(), v: {}, t: {}, note: "" });
   /* Stored: each field has the time it was last changed in t ("start", "note", "d7.b"), so two devices can be merged field
      by field, the latest change winning. A batch that is removed stays as {id, del} so that it is removed everywhere. */
-  const FIELDS = ["start", "note", ...ROWS.flatMap(r => [r[0]+".b", r[0]+".p"])];
+  const FIELDS = ["start", "note", ...[...ROWS, ...OLD].flatMap(r => [r[0]+".b", r[0]+".p"])];
   const get = (s, f) => { if (!f.includes(".")) return s[f] ?? ""; const [row, k] = f.split("."); return (s.v[row] || {})[k] ?? ""; };
   const put = (s, f, x) => { if (!f.includes(".")) { s[f] = x; return; } const [row, k] = f.split("."); if (x || s.v[row]) (s.v[row] = s.v[row] || {})[k] = x; };
   const time = x => Number.isFinite(x) && x > 0 ? x : 0;
@@ -75,8 +77,9 @@ window.KOMBUCHA = (function(){
     const out = [], first = val(open, "start", "b") ?? val(open, "te", "b");
     const p0 = val(open, "start", "p");
     if (p0 > 4.5) out.push(["pH är över 4,5 vid start. Häll i mer backslop och mät igen.", true]);
-    for (const k of ["d7", "d9", "klar"]) if (val(open, k, "p") > 4.2) { out.push(["pH ska vara högst 4,2 senast dag 7. Mät om. Stämmer det, släng satsen.", true]); break; }
-    const last = ["klar", "d9", "d7", "d5", "d3"].find(k => val(open, k, "b") != null);
+    if (val(open, "d6", "p") > 4.2 && val(open, "d8", "p") == null) out.push(["pH ska vara högst 4,2 senast dag 7. Mät igen i morgon.", true]);
+    for (const k of ["d7", "d8", "d9", "d10", "klar"]) if (val(open, k, "p") > 4.2) { out.push(["pH ska vara högst 4,2 senast dag 7. Mät om. Stämmer det, släng satsen.", true]); break; }
+    const last = ["klar", "d10", "d9", "d8", "d7", "d6", "d5", "d3"].find(k => val(open, k, "b") != null);
     if (first != null && last) { const d = first - val(open, last, "b"); out.push([d >= 0 ? `Brix har sjunkit ${show(d)} sedan start.` : "Brix är högre än vid start. Mät om.", d < 0]); }
     const f = val(open, "flaska", "b"), t = val(open, "test", "b");
     if (f != null && t != null) {
@@ -95,6 +98,7 @@ window.KOMBUCHA = (function(){
     return `<p class="kb-goal">Förra klara satsen: ${[b != null && `${String(b).replace(".", ",")} °Bx`, p != null && `pH ${String(p).replace(".", ",")}`].filter(Boolean).join(", ")}</p>`;
   }
   const field = (row, k, guide, title) => guide ? `<label class="kb-f"><input inputmode="decimal" autocomplete="off" maxlength="6" data-kb="${row}" data-kb-k="${k}" value="${esc((open.v[row] || {})[k] || "")}" aria-label="${title}, ${k === "b" ? "Brix" : "pH"}"><span>${guide}</span></label>` : `<span class="kb-f"></span>`;
+  const rows = () => { const old = OLD.filter(r => get(open, r[0]+".b") || get(open, r[0]+".p")); return old.length ? [...ROWS, ...old].sort((a, b) => (a[1] ?? 99) - (b[1] ?? 99)) : ROWS; };
   function inner(){
     const sats = all();
     return `<div class="kb-top"><p class="label block-label">Brix och pH</p>${window.MOLN ? MOLN.pill() : ""}</div>
@@ -102,7 +106,7 @@ window.KOMBUCHA = (function(){
       <label class="kb-start"><span>Start</span><input type="date" data-kb-start value="${open.start}"></label>
       <div data-kb-goal>${goal()}</div>
       <div class="kb-row kb-head"><span>När</span><span>Brix</span><span>pH</span></div>
-      ${ROWS.map(([key, day, title, b, p, sub]) => `<div class="kb-row"><div><b>${title}</b><small${day == null ? "" : ` data-kb-day="${day}"`}>${day == null ? sub : date(open.start, day)}</small></div>${field(key, "b", b, title)}${field(key, "p", p, title)}</div>`).join("")}
+      ${rows().map(([key, day, title, b, p, sub]) => `<div class="kb-row"><div><b>${title}</b><small${day == null ? "" : ` data-kb-day="${day}"`}>${day == null ? sub : date(open.start, day)}</small></div>${field(key, "b", b, title)}${field(key, "p", p, title)}</div>`).join("")}
       <p class="kb-tip">Det grå är riktvärden. Smaken bestämmer.</p>
       <div data-kb-say aria-live="polite">${advice()}</div>
       <textarea class="kb-note" data-kb-note rows="2" maxlength="2000" placeholder="Anteckning: te, smak, temperatur" aria-label="Anteckning">${esc(open.note || "")}</textarea>
