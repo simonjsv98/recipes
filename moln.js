@@ -87,6 +87,8 @@
   const toB64 = s => { const b = new TextEncoder().encode(s); let bin = ""; for (let i = 0; i<b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i,i+0x8000)); return btoa(bin); };
   const fromB64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
 
+  let extra = null; // kombucha.js: {sync(), info()}, its own file in the same repo, shown in the same pill and sheet
+  const more = () => extra ? extra.info() : {at:1};
   let timer = null, syncing = false, again = false;
   const later = ms => { clearTimeout(timer); timer = conf() ? setTimeout(()=>{ timer = null; sync(); },ms) : null; };
   // One window at a time: two at once would compare a new base with an old file.
@@ -94,6 +96,7 @@
   async function sync(){
     if (!conf()) return;
     if (document.readyState==="loading") return later(600); // the app's own script has not run yet
+    if (extra) extra.sync();
     if (syncing){ again = true; return; }
     clearTimeout(timer); timer = null; syncing = true; show();
     let retry = false;
@@ -151,20 +154,21 @@
   /* What he sees: a pill as in WO and on Katrin's page, and the sheet "Molnet" */
   const waits = e => e==="offline" || e==="busy";
   function state(){
-    const o = own();
+    const o = own(), x = more();
     if (!conf()) return ["off","Molnet","Inte kopplad till molnet"];
-    if (syncing) return ["busy","Sparar","Sparar i molnet"];
-    if (o.error) return ["local","Lokalt","Sparat bara på den här enheten just nu"];
-    if (timer || !o.at) return ["busy","Sparar","Sparar i molnet"];
+    if (syncing || x.busy) return ["busy","Sparar","Sparar i molnet"];
+    if (o.error || x.error) return ["local","Lokalt","Sparat bara på den här enheten just nu"];
+    if (timer || !o.at || x.waiting || !x.at) return ["busy","Sparar","Sparar i molnet"];
     return ["ok","Sparat","Allt är sparat i molnet"];
   }
   function statusText(){
-    const o = own();
-    if (syncing) return "Sparar …";
+    const x = more(), o = {...own()};
+    o.error = o.error || x.error;
+    if (syncing || x.busy) return "Sparar …";
     if (o.error==="offline") return "Ingen anslutning just nu. Allt finns kvar på den här enheten och sparas i molnet när nätet är tillbaka.";
     if (o.error==="busy") return "GitHub hinner inte just nu. Allt finns kvar på den här enheten och appen försöker igen.";
     if (o.error) return o.error;
-    if (!o.at) return "Sparar …";
+    if (!o.at || !x.at || x.waiting) return "Sparar …";
     const d = new Date(o.at), today = d.toDateString()===new Date().toDateString();
     return `Senast sparat i molnet ${today ? "idag" : d.toLocaleDateString("sv-SE",{day:"numeric",month:"long"})} ${d.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})}.`;
   }
@@ -181,12 +185,12 @@
   let armed = 0;
   function body(){
     const c = conf(); armed = 0;
-    if (c) return `<div class="moln"><p>Planerna sparas också i det privata GitHub-repot <b>${esc(c.repo)}</b>, så att de är desamma på alla enheter med nyckeln.</p>
+    if (c) return `<div class="moln"><p>Planerna och kombuchans mätvärden sparas också i det privata GitHub-repot <b>${esc(c.repo)}</b>, så att de är desamma på alla enheter med nyckeln.</p>
       <p id="moln-status" role="status">${esc(statusText())}</p><button class="chip" data-moln-now>Spara i molnet nu</button>
       <details ${own().error && !waits(own().error)?"open":""}><summary>Byt nyckel eller repo</summary>${fields(c.repo)}</details>
-      <button class="link" data-moln-off>Koppla från molnet</button><p>Nyckeln delas med Katrins sida, så den kopplas också från. Planerna finns kvar på den här enheten och i repot.</p></div>`;
+      <button class="link" data-moln-off>Koppla från molnet</button><p>Nyckeln delas med Katrins sida, så den kopplas också från. Allt finns kvar på den här enheten och i repot.</p></div>`;
     const wo = valid(parse("wo.cloud.v1"));
-    return `<div class="moln"><p>Med nyckeln till ditt privata GitHub-repo syns samma planer på alla dina enheter. Lägg in den en gång på varje enhet.</p>
+    return `<div class="moln"><p>Med nyckeln till ditt privata GitHub-repo syns samma planer och mätvärden på alla dina enheter. Lägg in den en gång på varje enhet.</p>
       ${wo?`<button class="chip on" data-moln-wo>Använd nyckeln från WO</button>`:""}${fields(REPO)}</div>`;
   }
   const redrawSheet = () => { const el = sheet.querySelector(".moln"); if (el) el.outerHTML = body(); };
@@ -238,6 +242,7 @@
     .moln-field { display: block; font-size: .85rem; color: var(--muted); } .moln-field .search { margin: 4px 0 12px; }
   `;
   document.head.appendChild(style);
+  window.MOLN = { conf, same, gh, failed, Wait, Refused, isId, toB64, fromB64, pill, show, join(x){ extra = x; } };
   PLANS.cloud = { pill, changed:()=>{ later(3000); show(); } };
   document.readyState==="loading" ? addEventListener("DOMContentLoaded",()=>later(600)) : later(600);
 })();
