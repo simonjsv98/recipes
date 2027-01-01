@@ -808,15 +808,16 @@ const LINKED_IN = {};
 
 /* ---------- Variants ----------
    A recipe can come in variants. A line (an ingredient, a step or a note line) that starts with a tag in square
-   brackets, such as [Färsk jäst], belongs only to that variant; untagged lines belong to all. The switch under the
+   brackets, such as [Färsk jäst], belongs only to that variant, [Torrjäst/Färsk jäst] to both; untagged lines belong to all. The switch under the
    title shows the tags in the order they first appear, and the first is the default. [Base] and [Expand] are a
    special pair: a recipe that only uses them gets "Base | Expand" with Expand as the default, even when only
    [Expand] lines exist. The choice is remembered per recipe. */
 const VARIANT_TAG = /^\s*\[(?!\[)([^\[\]\n]{1,24})\]\s*/;
+const tagsOf = t => { const m = String(t).match(VARIANT_TAG); return m ? m[1].split("/").map(v => v.trim()).filter(Boolean) : []; };
 const variantLines = r => [...String(r.plan||"").split("\n"), ...r.groups.flatMap(g=>g.items.flat()), ...r.method.flatMap(m=>m.steps), ...r.notes.flatMap(n=>n.lines)];
 function variantNames(r){
   const seen = [];
-  for (const t of variantLines(r)) { const m = String(t).match(VARIANT_TAG); if (m && !seen.some(n => n.toLowerCase() === m[1].toLowerCase())) seen.push(m[1]); }
+  for (const t of variantLines(r)) for (const v of tagsOf(t)) if (!seen.some(n => n.toLowerCase() === v.toLowerCase())) seen.push(v);
   if (seen.length && seen.every(n => /^(base|expand)$/i.test(n))) return ["Base", "Expand"];
   return seen;
 }
@@ -828,7 +829,7 @@ function variantOf(id, names){
 const chosen = {}; // the choices the browser could not store
 const setVariant = (id,v) => { try { localStorage.setItem("variant:"+id, v); delete chosen[id]; } catch(e){ chosen[id] = v; } };
 function applyVariant(r, mode){
-  const keep = t => { const m = String(t).match(VARIANT_TAG); return !m || m[1].toLowerCase() === mode.toLowerCase(); };
+  const keep = t => { const tags = tagsOf(t); return !tags.length || tags.some(v => v.toLowerCase() === mode.toLowerCase()); };
   const strip = t => String(t).replace(VARIANT_TAG, "");
   return { ...r,
     plan: String(r.plan||"").split("\n").filter(keep).map(strip).join("\n"),
